@@ -21,7 +21,7 @@
   <!-- Plotly.js (Sobol y superficies 3D) -->
   <script defer src="https://cdn.jsdelivr.net/npm/plotly.js-dist-min@2.35.2/plotly.min.js"></script>
 
-  <script>try{var t=localStorage.getItem("pbr-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);if(location.hash&&location.hash!=="#portada"){document.documentElement.classList.add("nav-jumping");setTimeout(function(){document.documentElement.classList.remove("nav-jumping");},900);}}catch(e){}</script>
+  <script>try{var t=localStorage.getItem("pbr-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);if(location.hash&&location.hash!=="#portada"){document.documentElement.classList.add("nav-jumping");document.documentElement.style.scrollBehavior="auto";setTimeout(function(){document.documentElement.classList.remove("nav-jumping");document.documentElement.style.scrollBehavior="";},900);}}catch(e){}</script>
   <link rel="stylesheet" href="css/styles.css" />
 </head>
 <body>
@@ -34,7 +34,7 @@
         <span>UNAJ · Operaciones Unitarias · PBR-CO₂</span>
       </a>
       <nav class="nav-links" aria-label="Secciones principales">
-        <a href="#simulador" class="nav-active">Simulador</a>
+        <a href="#simulador">Simulador</a>
         <a href="#modelo">Modelo</a>
         <a href="#comparacion">Comparación</a>
         <a href="#sensibilidad">Sobol</a>

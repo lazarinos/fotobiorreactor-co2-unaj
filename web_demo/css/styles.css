@@ -59,10 +59,7 @@ html {
 }
 
 html.nav-jumping section {
-  opacity: 0;
-}
-html section {
-  transition: opacity 0.14s ease;
+  visibility: hidden;
 }
 
 body {

@@ -550,10 +550,18 @@
       window.PBRCharts.renderSobolCharts(window.PBR_PYTHON_DATA);
       populateOptimizationTable(window.PBR_PYTHON_DATA);
       runPythonVsJSValidation(window.PBR_PYTHON_DATA);
+    }
 
-      // Si el usuario entra directo a #optimizacion, renderizar 3D de inmediato; si no, diferir (mucho más rápido)
+    // Alinear de inmediato al ancla ANTES de inicializar las superficies 3D WebGL
+    if (window.PBRShell && window.location.hash) {
+      window.PBRShell.alignToCurrentHash();
+      document.documentElement.style.scrollBehavior = "";
+    }
+
+    if (window.PBR_PYTHON_DATA) {
       if (window.location.hash === "#optimizacion") {
-        renderSurfacesOnce();
+        // Renderizar WebGL en el siguiente frame para mostrar la sección instantáneamente
+        requestAnimationFrame(() => renderSurfacesOnce());
       } else if (typeof IntersectionObserver !== "undefined" && $("optimizacion")) {
         surfacesObserver = new IntersectionObserver(
           (entries) => {
@@ -565,11 +573,6 @@
       } else {
         setTimeout(renderSurfacesOnce, 250);
       }
-    }
-
-    // Realinear al ancla solicitada inmediatamente tras renderizar lo visible
-    if (window.PBRShell && window.location.hash) {
-      window.PBRShell.alignToCurrentHash();
     }
 
     if (appRafId !== null) cancelAnimationFrame(appRafId);
