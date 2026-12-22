@@ -1,0 +1,15 @@
+{
+  "geometry": {
+    "diameter_m": 0.1,
+    "height_m": 1.0,
+    "geometric_volume_L": 7.854,
+    "working_volume_L": 6.2832
+  },
+  "max_mass_balance_error_mol_L": 1.0408340855860843e-17,
+  "figures": [
+    "fig1_dinamica_comparativa.png",
+    "fig2_sensibilidad_sobol.png",
+    "fig3_optimizacion_comparativa.png"
+  ],
+  "excel": "resultados_fotobiorreactor.xlsx"
+}

@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pbr-sim"
+version = "1.0.0"
+description = "Modelamiento cinetico acoplado, simulacion multivariada, sensibilidad Sobol y optimizacion bio-computacional para fotobiorreactor de columna de burbujeo (Chlorella vulgaris vs Arthrospira platensis)."
+requires-python = ">=3.10"
+dependencies = [
+    "numpy>=1.26.0",
+    "scipy>=1.12.0",
+    "pandas>=2.2.0",
+    "matplotlib>=3.8.0",
+    "SALib>=1.4.8",
+    "openpyxl>=3.1.2",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
