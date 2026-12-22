@@ -383,11 +383,16 @@ window.PBRReactorSVG = (() => {
       });
     }
 
-    const state = {
+      const state = {
       speciesKey: "chlorella",
       biomass: 0.10,
       vvm: 0.20,
       irradiance: 120,
+      kLa: 32.1,
+      co2ppm: 425,
+      pressureAtm: 0.62,
+      fT: 1.0,
+      fpH: 1.0,
     };
 
     let lastTs = performance.now();
@@ -399,11 +404,16 @@ window.PBRReactorSVG = (() => {
 
       // Escala de biomasa suave hasta ~1.6 g/L
       const normX = Math.min(1.0, Math.max(0.0, Math.log1p(Math.max(0, state.biomass - 0.08) * 2.6) / Math.log1p(4.0)));
+      const vigor = Math.max(0.0, Math.min(1.0, state.fT * state.fpH));
 
-      // Oscurecimiento REAL del medio (de claro translúcido a verde/turquesa profundo)
+      // Oscurecimiento REAL del medio (más oliva/opaco si hay estrés térmico o de pH)
+      const chlHigh = lerpRgb([112, 108, 44], [36, 84, 24], vigor);
+      const artHigh = lerpRgb([64, 88, 90], [11, 79, 99], vigor);
+      const parseRgb = (str) => str.match(/\d+/g).map(Number);
+
       const liquidColor = isChl
-        ? lerpRgb([163, 217, 119], [36, 84, 24], normX)
-        : lerpRgb([103, 216, 232], [11, 79, 99], normX);
+        ? lerpRgb([163, 217, 119], parseRgb(chlHigh), normX)
+        : lerpRgb([103, 216, 232], parseRgb(artHigh), normX);
       const meniscusColor = isChl
         ? lerpRgb([187, 230, 145], [58, 118, 36], normX)
         : lerpRgb([145, 230, 242], [22, 112, 134], normX);
@@ -413,6 +423,11 @@ window.PBRReactorSVG = (() => {
       liquidRect.setAttribute("fill-opacity", fillOp.toFixed(3));
       meniscus.setAttribute("fill", meniscusColor);
       meniscus.setAttribute("fill-opacity", Math.min(0.92, fillOp + 0.16).toFixed(3));
+
+      // Etiqueta viva del gas alimentado
+      if (!compact) {
+        gasLabel.textContent = `${Math.round(state.co2ppm)} ppm · ${state.pressureAtm.toFixed(2)} atm`;
+      }
 
       // Intensidad del LED, flechas y penetración del haz (Beer-Lambert cualitativo)
       const normI = Math.min(1.0, Math.max(0.15, state.irradiance / 250.0));
@@ -452,7 +467,9 @@ window.PBRReactorSVG = (() => {
       const vvmFactor = 0.45 + (state.vvm / 0.20) * 0.72;
       const activeBubbles = Math.max(7, Math.min(MAX_BUBBLES, Math.round(7 + vvmNorm * (MAX_BUBBLES - 7))));
 
-      // Burbujas ascendentes desde el difusor con ligera expansión lateral
+      // Burbujas ascendentes desde el difusor: tamaño inverso a kLa + leve expansión hidrostática
+      const klaNorm = Math.min(1.0, Math.max(0.0, (state.kLa - 2.0) / 70.0));
+      const bubbleSizeScale = lerp(1.42, 0.72, klaNorm);
       for (let i = 0; i < MAX_BUBBLES; i++) {
         const b = bubbles[i];
         if (i >= activeBubbles) {
@@ -467,8 +484,10 @@ window.PBRReactorSVG = (() => {
         }
         const heightFrac = Math.max(0, Math.min(1, (colTop + colH - b.y) / liqH));
         const wobbleX = b.x + b.spread * heightFrac + Math.sin(now * 0.004 + b.phase) * 2.2;
+        const dynR = b.r * bubbleSizeScale * (1.0 + 0.14 * heightFrac);
         b.node.setAttribute("cx", wobbleX.toFixed(1));
         b.node.setAttribute("cy", b.y.toFixed(1));
+        b.node.setAttribute("r", dynR.toFixed(2));
       }
 
       // Circulación convectiva realista: ascenso central, descenso por bordes

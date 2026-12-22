@@ -194,6 +194,41 @@
         </div>
       </div>
 
+      <!-- Vista microscópica + factores limitantes -->
+      <div class="card bio-strip" aria-label="Vista microscópica del cultivo y factores limitantes">
+        <div class="bio-scope-wrap">
+          <div id="microscope-stage" class="microscope-stage"></div>
+        </div>
+        <div class="bio-info">
+          <div class="bio-head">
+            <div>
+              <h3 id="bio-species-title" class="card-title">Chlorella vulgaris — estado del cultivo</h3>
+              <p id="bio-status-text" class="card-subtitle" style="margin:0;">Células esféricas con cloroplasto en copa · densidad proporcional a X(t)</p>
+            </div>
+            <span id="bio-regime-pill" class="eq-tag">Régimen: burbujeo homogéneo</span>
+          </div>
+          <div class="factors-grid">
+            <div class="factor-item">
+              <div class="factor-head"><span>Luz (f<sub>I</sub>)</span><strong id="f-val-i" class="mono">0.50</strong></div>
+              <div class="factor-bar"><div id="f-bar-i" class="factor-fill fill-light" style="width:50%"></div></div>
+            </div>
+            <div class="factor-item">
+              <div class="factor-head"><span>Carbono (f<sub>C</sub>)</span><strong id="f-val-c" class="mono">0.50</strong></div>
+              <div class="factor-bar"><div id="f-bar-c" class="factor-fill fill-carbon" style="width:50%"></div></div>
+            </div>
+            <div class="factor-item">
+              <div class="factor-head"><span>Temperatura (f<sub>T</sub>)</span><strong id="f-val-t" class="mono">1.00</strong></div>
+              <div class="factor-bar"><div id="f-bar-t" class="factor-fill fill-bio" style="width:100%"></div></div>
+            </div>
+            <div class="factor-item">
+              <div class="factor-head"><span>pH (f<sub>pH</sub>)</span><strong id="f-val-ph" class="mono">1.00</strong></div>
+              <div class="factor-bar"><div id="f-bar-ph" class="factor-fill fill-art" style="width:100%"></div></div>
+            </div>
+          </div>
+          <p id="bio-limiting-note" class="bio-limiting-note">Factor limitante actual: —</p>
+        </div>
+      </div>
+
       <!-- KPIs -->
       <div class="kpi-grid">
         <div class="kpi-card">
@@ -489,6 +524,7 @@
   <script src="data/python_reference.js"></script>
   <script src="js/model.js"></script>
   <script src="js/reactor-svg.js"></script>
+  <script src="js/microscope-svg.js"></script>
   <script src="js/equations.js"></script>
   <script src="js/charts.js"></script>
   <script src="js/app.js"></script>

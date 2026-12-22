@@ -581,6 +581,88 @@ input[type="checkbox"] {
   font-family: var(--font-mono) !important;
 }
 
+/* Vista microscópica + factores limitantes */
+.bio-strip {
+  margin-top: 1.25rem;
+  display: grid;
+  grid-template-columns: 164px minmax(0, 1fr);
+  gap: 1.5rem;
+  align-items: center;
+}
+
+.bio-scope-wrap {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.microscope-stage {
+  width: 156px;
+  height: 156px;
+  flex-shrink: 0;
+}
+.microscope-stage svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.bio-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.9rem;
+}
+
+.factors-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.9rem;
+}
+
+.factor-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.factor-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+.factor-head strong {
+  color: var(--text);
+}
+
+.factor-bar {
+  width: 100%;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+
+.factor-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.25s ease;
+}
+.fill-light { background: var(--carbon); }
+.fill-carbon { background: var(--co2-atm); }
+.fill-bio { background: var(--chlorella); }
+.fill-art { background: var(--arthrospira); }
+
+.bio-limiting-note {
+  margin: 0.75rem 0 0 0;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
 /* Tarjetas KPI */
 .kpi-grid {
   display: grid;
@@ -892,9 +974,16 @@ footer {
   .eq-subsystems {
     grid-template-columns: 1fr;
   }
+  .factors-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 @media (max-width: 768px) {
+  .bio-strip {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
   .topbar {
     position: static;
   }

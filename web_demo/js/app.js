@@ -28,6 +28,7 @@
   let simArt = null;
   let mainReactor = null;
   let heroReactor = null;
+  let microscope = null;
   let lastPlayTs = performance.now();
   let resizeTimer = null;
 
@@ -105,12 +106,15 @@
     const curX = active.series.X[idx];
     const curCT = active.series.CT_mmol[idx];
     const curMu = active.series.mu[idx];
+    const curFC = active.series.fC[idx];
+    const c = active.constants;
+    const ugCmS = superficialGasVelocityCmS(state.vvm);
 
     $("time-readout").textContent = `Día ${curDay.toFixed(2)} / 5.00`;
     $("telem-x").textContent = `${curX.toFixed(3)} g/L`;
     $("telem-ct").textContent = `${curCT.toFixed(3)} mmol/L`;
     $("telem-mu").textContent = `${curMu.toFixed(4)} h⁻¹`;
-    $("telem-ug").textContent = `${superficialGasVelocityCmS(state.vvm).toFixed(2)} cm/s`;
+    $("telem-ug").textContent = `${ugCmS.toFixed(2)} cm/s`;
 
     if (mainReactor) {
       mainReactor.update({
@@ -118,8 +122,66 @@
         biomass: curX,
         vvm: state.vvm,
         irradiance: state.I,
+        kLa: c.kLa,
+        co2ppm: state.co2ppm,
+        pressureAtm: state.pressureAtm,
+        fT: c.fT,
+        fpH: c.fpH,
       });
     }
+    if (microscope) {
+      microscope.update({
+        speciesKey: state.activeSpecies,
+        biomass: curX,
+        vvm: state.vvm,
+        fI: c.fI,
+        fC: curFC,
+        fT: c.fT,
+        fpH: c.fpH,
+      });
+    }
+
+    // Actualizar barras de factores limitantes y estado de la microalga
+    const setFactor = (key, val) => {
+      const pct = Math.round(Math.max(0, Math.min(1, val)) * 100);
+      if ($(`f-val-${key}`)) $(`f-val-${key}`).textContent = val.toFixed(2);
+      if ($(`f-bar-${key}`)) $(`f-bar-${key}`).style.width = `${pct}%`;
+    };
+    setFactor("i", c.fI);
+    setFactor("c", curFC);
+    setFactor("t", c.fT);
+    setFactor("ph", c.fpH);
+
+    if ($("bio-species-title")) {
+      $("bio-species-title").textContent = `${active.species.name} — estado del cultivo`;
+    }
+    if ($("bio-status-text")) {
+      const vigor = c.fT * c.fpH;
+      const morph =
+        state.activeSpecies === "chlorella"
+          ? "Células esféricas con cloroplasto en copa"
+          : "Filamentos helicoidales (tricomas)";
+      const cond = vigor >= 0.8 ? "vigor óptimo" : vigor >= 0.5 ? "estrés moderado" : "estrés severo";
+      $("bio-status-text").textContent = `${morph} · ${cond} (fT·fpH = ${vigor.toFixed(2)})`;
+    }
+    if ($("bio-regime-pill")) {
+      const regime =
+        ugCmS < 0.48 ? "sub-crítico (Ug < 0.48 cm/s)" : ugCmS <= 3.0 ? "burbujeo homogéneo" : "transición / heterogéneo";
+      $("bio-regime-pill").textContent = `Régimen: ${regime}`;
+    }
+    if ($("bio-limiting-note")) {
+      const pairs = [
+        ["luz (fI)", c.fI],
+        ["carbono (fC)", curFC],
+        ["temperatura (fT)", c.fT],
+        ["pH (fpH)", c.fpH],
+      ];
+      pairs.sort((a, b) => a[1] - b[1]);
+      const [limName, limVal] = pairs[0];
+      $("bio-limiting-note").textContent =
+        `Factor limitante actual: ${limName} = ${limVal.toFixed(2)} (el factor más bajo restringe la tasa de crecimiento μ).`;
+    }
+
     window.PBREquations.updateFrame(active, idx);
     window.PBRCharts.updateCursorIndex(idx);
   }
@@ -411,6 +473,9 @@
     mainReactor = window.PBRReactorSVG.createReactor($("reactor-main-stage"), { compact: false });
     heroReactor = window.PBRReactorSVG.createReactor($("hero-reactor-stage"), { compact: true });
     heroReactor.update({ speciesKey: "arthrospira", biomass: 0.45, vvm: 0.30, irradiance: 160 });
+    if ($("microscope-stage") && window.PBRMicroscope) {
+      microscope = window.PBRMicroscope.createMicroscope($("microscope-stage"));
+    }
 
     window.PBREquations.mount();
     bindEvents();
