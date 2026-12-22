@@ -203,12 +203,13 @@ strong.mono,
 }
 
 .brand-mark {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: linear-gradient(135deg, var(--chlorella), var(--arthrospira));
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
   display: inline-block;
   flex-shrink: 0;
+  object-fit: contain;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
 }
 
 .nav-links {
