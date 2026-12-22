@@ -249,6 +249,37 @@
       window.PBRShell.init({ onThemeChange: () => renderComparison() });
     }
 
+    const fileChip = $("file-chip");
+    const fileChipName = $("file-chip-name");
+    const fileChipSize = $("file-chip-size");
+    const fileChipRemove = $("file-chip-remove");
+
+    const formatBytes = (bytes) => {
+      if (!Number.isFinite(bytes) || bytes < 1024) return `${bytes || 0} B`;
+      return `${(bytes / 1024).toFixed(1)} KB`;
+    };
+
+    const showFileChip = (file) => {
+      if (!fileChip || !file) return;
+      fileChipName.textContent = file.name;
+      fileChipSize.textContent = formatBytes(file.size);
+      fileChip.hidden = false;
+    };
+
+    const clearFileChip = () => {
+      if (!fileChip) return;
+      fileChip.hidden = true;
+      fileChipName.textContent = "";
+      fileChipSize.textContent = "";
+    };
+
+    const setStatus = (msg, state = "info") => {
+      const el = $("import-status");
+      if (!el) return;
+      el.textContent = msg;
+      el.dataset.state = msg ? state : "";
+    };
+
     $("btn-download-template").addEventListener("click", () => {
       const csv = "tiempo_dias,X_g_L\n0,0.10\n1,0.12\n2,0.15\n3,0.19\n4,0.23\n5,0.27\n";
       const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
@@ -258,35 +289,45 @@
       a.download = "plantilla_estudio_pbr.csv";
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setStatus("Plantilla CSV descargada.", "ok");
     });
 
     $("btn-load-example").addEventListener("click", () => {
       $("csv-paste").value =
         "tiempo_dias,X_g_L\n0,0.100\n1,0.118\n2,0.141\n3,0.168\n4,0.198\n5,0.232\n";
-      $("import-status").textContent = "Formato de ejemplo cargado (datos ilustrativos para probar el parser).";
+      clearFileChip();
+      setStatus("Ejemplo cargado (datos ilustrativos).", "info");
       handleParse();
     });
 
     $("btn-parse-compare").addEventListener("click", handleParse);
 
+    const clearAllImport = () => {
+      $("csv-paste").value = "";
+      $("file-input").value = "";
+      clearFileChip();
+      importedRows = [];
+      setStatus("Datos limpiados.", "info");
+      renderComparison();
+    };
+
     if ($("btn-clear-import")) {
-      $("btn-clear-import").addEventListener("click", () => {
-        $("csv-paste").value = "";
-        $("file-input").value = "";
-        importedRows = [];
-        $("import-status").textContent = "Datos limpiados.";
-        renderComparison();
-      });
+      $("btn-clear-import").addEventListener("click", clearAllImport);
+    }
+    if (fileChipRemove) {
+      fileChipRemove.addEventListener("click", clearAllImport);
     }
 
     const readFileIntoEditor = (file) => {
       const reader = new FileReader();
       reader.onload = () => {
         $("csv-paste").value = String(reader.result || "");
+        showFileChip(file);
+        setStatus(`Archivo "${file.name}" cargado.`, "ok");
         handleParse();
       };
       reader.onerror = () => {
-        $("import-status").textContent = `Error al leer el archivo "${file.name}".`;
+        setStatus(`Error al leer "${file.name}".`, "error");
       };
       reader.readAsText(file, "utf-8");
     };
@@ -302,13 +343,38 @@
       e.preventDefault();
       dz.classList.add("is-dragover");
     });
-    dz.addEventListener("dragleave", () => dz.classList.remove("is-dragover"));
+    dz.addEventListener("dragleave", (e) => {
+      if (!dz.contains(e.relatedTarget)) dz.classList.remove("is-dragover");
+    });
     dz.addEventListener("drop", (e) => {
       e.preventDefault();
       dz.classList.remove("is-dragover");
       const file = e.dataTransfer?.files?.[0];
       if (!file) return;
       readFileIntoEditor(file);
+    });
+
+    // Filtro interactivo de la tabla bibliográfica
+    const filterPills = document.querySelectorAll(".filter-pill[data-filter]");
+    const studyRows = document.querySelectorAll("#studies-table tbody tr");
+    const countLabel = $("filter-count-label");
+    filterPills.forEach((pill) => {
+      pill.addEventListener("click", () => {
+        const key = pill.getAttribute("data-filter");
+        filterPills.forEach((p) => p.classList.toggle("is-active", p === pill));
+        let shown = 0;
+        studyRows.forEach((row) => {
+          const match =
+            key === "all" ||
+            row.dataset.species === key ||
+            row.dataset.status === key;
+          row.hidden = !match;
+          if (match) shown += 1;
+        });
+        if (countLabel) {
+          countLabel.textContent = `Mostrando ${shown} de ${studyRows.length} estudios`;
+        }
+      });
     });
 
     for (const id of ["imp-species", "imp-t", "imp-ph", "imp-i", "imp-vvm", "imp-co2", "imp-patm", "imp-x0", "imp-ct0"]) {
