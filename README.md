@@ -9,7 +9,7 @@ Implementación modular y verificada en Python del modelamiento cinético acopla
 ```text
 fotobiorreactor-co2-unaj/
 ├── src/pbr_sim/
-│   ├── config.py        # Geometria (6.283 L), parametros de especies y presion (1.00 vs 0.64 atm)
+│   ├── config.py        # Geometria (6.283 L), parametros de especies y presion (1.00 vs 0.62 atm)
 │   ├── chemistry.py     # Equilibrio carbonato (alpha0), ley de Henry, cota gaseosa y kLa(vvm)
 │   ├── kinetics.py      # Cinetica multiplicativa (fI, fC, fT, fpH)
 │   ├── energy.py        # Consumo energetico (compresion isotermica + iluminacion LED)
@@ -43,6 +43,35 @@ python -m venv .venv
 # 4. Abrir el dashboard interactivo para la sustentacion
 .\.venv\Scripts\streamlit run app\dashboard.py
 ```
+
+## Aplicación web local
+
+Desde la raíz del repositorio, instala las dependencias en tu entorno virtual y arranca el servidor. En Windows, `abrir_web_demo.bat` arranca el mismo servidor en el puerto 8080 después de instalar las dependencias.
+
+```bash
+python -m pip install -r requirements.txt
+python -m scripts.serve_web
+```
+
+Abre [la aplicación local](http://127.0.0.1:8502/#simulador). El servidor escucha en `127.0.0.1`. En GitHub Pages se pueden consultar los análisis de referencia. El recálculo dinámico y la descarga de Excel requieren las rutas Python `/api/analysis` y `/api/excel`.
+
+### Cambios de `feat/reactor-3d-zoom`
+
+- **Simulador.** Vistas 2D y 3D, rotación y zoom, y selección para identificar un componente o todos. La ventana ampliada sincroniza el reactor y las cuatro gráficas con la simulación. Las gráficas muestran coordenadas al pasar el cursor y permiten fijarlas con un clic.
+- **Parámetros y comparación.** La duración se puede escribir o ajustar con el deslizador (1–60 días). La comparación incluye los ajustes activos y recalcula los escenarios de referencia con la misma duración. Los parámetros bibliográficos enlazan a su entrada en Referencias.
+- **Sobol y optimización.** **Analizar ajustes actuales** recalcula los índices de Sobol, los resultados de evolución diferencial y la superficie de respuesta para ambas especies. El cálculo toma la duración, la presión, el CO₂ y el carbono inorgánico inicial de cada especie. Los factores de operación se evalúan en los rangos del análisis. La interfaz permite alternar el escenario de referencia con el último cálculo de la sesión.
+- **Descargas Excel.** La simulación, la comparación, Sobol, la optimización, la verificación y Estudios tienen exportación `.xlsx`. El simulador ofrece además un libro consolidado con condiciones, series, indicadores y resultados de análisis.
+- **Verificación (sección 6).** Conserva casos fijos para comprobar la concordancia numérica entre JavaScript y Python. La validación experimental requiere datos de laboratorio.
+
+### Pruebas antes de integrar
+
+```bash
+python -m pip install -e '.[dev]'
+python -m pytest -v
+node --test tests/test_web_model.cjs
+```
+
+Para verificar el flujo en la interfaz, cambia la duración, abre la vista ampliada y selecciona un punto en una gráfica. A continuación, ejecuta **Analizar ajustes actuales**, comprueba el escenario que se muestra en Sobol y Optimización y abre el Excel de la simulación.
 
 ## Despliegue gratuito en la web (Streamlit Community Cloud)
 

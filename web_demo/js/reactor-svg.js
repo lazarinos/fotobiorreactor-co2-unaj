@@ -35,13 +35,13 @@ window.PBRReactorSVG = (() => {
     return "M -8 0 Q -6 -4 -4 0 T 0 0 T 4 0 T 8 0";
   }
 
-  function createReactor(container, { compact = false } = {}) {
+  function createReactor(container, { compact = false, annotations = false } = {}) {
     container.innerHTML = "";
     const width = compact ? 195 : 238;
     const height = compact ? 345 : 415;
 
     const svg = el("svg", {
-      viewBox: `0 0 ${width} ${height}`,
+      viewBox: annotations ? `-62 0 ${width + 102} ${height}` : `0 0 ${width} ${height}`,
       width: "100%",
       role: "img",
       "aria-label":
@@ -415,6 +415,54 @@ window.PBRReactorSVG = (() => {
       });
     }
 
+    const callouts = {};
+    let focusedComponent = "";
+    if (annotations) {
+      const right = colX + colW + 15;
+      const left = colX - 14;
+      const parts = {
+        light: { title: "Luz PAR", x: left, y: liqTop + 7, px: Number(ledBar.getAttribute("x")) + 3, py: liqTop + 21 },
+        outlet: { title: "Salida de O₂", x: right, y: colTop - 7, px: colCenter, py: colTop - 17 },
+        glass: { title: "Pared de vidrio", x: right, y: liqTop + 48, px: colX + colW, py: liqTop + 48 },
+        medium: { title: "Medio de cultivo", x: left, y: liqTop + 78, px: colCenter - 12, py: liqTop + 78 },
+        bubbles: { title: "Burbujas", x: right, y: liqTop + liqH * 0.54, px: colCenter, py: liqTop + liqH * 0.54 },
+        algae: { title: "Microalgas", x: left, y: liqTop + liqH * 0.70, px: colCenter, py: liqTop + liqH * 0.70 },
+        sparger: { title: "Difusor", x: right, y: colTop + colH - 9, px: colCenter, py: colTop + colH - 9 },
+      };
+      const layer = el("g", { class: "reactor-svg-callouts", "aria-hidden": "true", "pointer-events": "none" });
+      for (const [key, { title, x, y, px, py }] of Object.entries(parts)) {
+        const onLeft = x < colCenter;
+        const group = el("g", { display: "none" });
+        const line = el("line", { x1: x + (onLeft ? 4 : -4), y1: y, x2: px, y2: py });
+        const marker = el("circle", { cx: px, cy: py, r: 3.5 });
+        const label = el("text", { x, y: y + 4, "text-anchor": onLeft ? "end" : "start" });
+        label.textContent = title;
+        group.append(line, marker, label);
+        layer.appendChild(group);
+        callouts[key] = { group, line, marker, y };
+      }
+      svg.appendChild(layer);
+    }
+
+    function focusComponent(component) {
+      focusedComponent = component;
+      for (const [key, { group }] of Object.entries(callouts)) {
+        group.setAttribute("display", component === key || component === "all" ? "inline" : "none");
+      }
+      if (annotations) {
+        outLabel.setAttribute("visibility", component === "outlet" || component === "all" ? "hidden" : "visible");
+        lightLbl.setAttribute("visibility", component === "light" || component === "all" ? "hidden" : "visible");
+      }
+    }
+
+    function setCalloutPoint(callout, point) {
+      if (!point) return;
+      callout.line.setAttribute("x2", point.x);
+      callout.line.setAttribute("y2", point.y);
+      callout.marker.setAttribute("cx", point.x);
+      callout.marker.setAttribute("cy", point.y);
+    }
+
     const state = {
       speciesKey: "chlorella",
       biomass: 0.10,
@@ -509,6 +557,8 @@ window.PBRReactorSVG = (() => {
       // Burbujas ascendentes desde el difusor: tamaño inverso a kLa + leve expansión hidrostática
       const klaNorm = Math.min(1.0, Math.max(0.0, (state.kLa - 2.0) / 70.0));
       const bubbleSizeScale = lerp(1.42, 0.72, klaNorm);
+      const bubbleCallout = focusedComponent === "all" || focusedComponent === "bubbles" ? callouts.bubbles : null;
+      let bubbleTarget;
       for (let i = 0; i < MAX_BUBBLES; i++) {
         const b = bubbles[i];
         if (i >= activeBubbles) {
@@ -527,12 +577,18 @@ window.PBRReactorSVG = (() => {
         b.node.setAttribute("cx", wobbleX.toFixed(1));
         b.node.setAttribute("cy", b.y.toFixed(1));
         b.node.setAttribute("r", dynR.toFixed(2));
+        if (bubbleCallout && (!bubbleTarget || Math.abs(b.y - bubbleCallout.y) < Math.abs(bubbleTarget.y - bubbleCallout.y))) {
+          bubbleTarget = { x: wobbleX, y: b.y };
+        }
       }
+      if (bubbleCallout) setCalloutPoint(bubbleCallout, bubbleTarget);
 
       // Circulación convectiva realista: solo muta los nodos visibles
       const convSpeed = 12 * Math.min(2.6, vvmFactor);
       const isChl = state.speciesKey === "chlorella";
       const activeCells = state.activeCells;
+      const cellCallout = focusedComponent === "all" || focusedComponent === "algae" ? callouts.algae : null;
+      let cellTarget;
       for (let i = 0; i < activeCells; i++) {
         const c = cells[i];
         if (c.isRising) {
@@ -557,7 +613,11 @@ window.PBRReactorSVG = (() => {
         } else {
           c.artG.setAttribute("transform", `translate(${tx}, ${ty}) rotate(${c.rot.toFixed(1)})`);
         }
+        if (cellCallout && (!cellTarget || Math.abs(c.y - cellCallout.y) < Math.abs(cellTarget.y - cellCallout.y))) {
+          cellTarget = { x: tx, y: c.y };
+        }
       }
+      if (cellCallout) setCalloutPoint(cellCallout, cellTarget);
 
       rafId = requestAnimationFrame(tick);
     }
@@ -567,6 +627,7 @@ window.PBRReactorSVG = (() => {
 
     return {
       update: updateVisuals,
+      focusComponent,
       destroy: () => {
         destroyed = true;
         if (rafId !== null) {

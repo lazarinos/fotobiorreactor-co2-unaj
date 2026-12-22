@@ -8,6 +8,7 @@ from SALib.analyze import sobol as sobol_analyze
 from SALib.sample import sobol as sobol_sample
 
 from .config import (
+    DEFAULT_CO2_PPM,
     PRESSURE_SEA_LEVEL_ATM,
     OperatingConditions,
     ReactorGeometry,
@@ -24,6 +25,9 @@ def run_sobol_sensitivity(
     pressure_atm: float = PRESSURE_SEA_LEVEL_ATM,
     CT0_override: float | None = None,
     seed: int = 42,
+    *,
+    duration_days: float = 5.0,
+    co2_ppm: float = DEFAULT_CO2_PPM,
 ) -> pd.DataFrame:
     """Calcula los indices de Sobol S1 (primer orden) y ST (efecto total).
 
@@ -65,17 +69,23 @@ def run_sobol_sensitivity(
             kLa_h=float(kLa_val),
             pressure_atm=pressure_atm,
             CT0_override=CT0_override,
+            duration_days=duration_days,
+            co2_ppm=co2_ppm,
         )
         co2_eq_g_L, _ = evaluate_fast_metrics(species=species, geometry=geom, conditions=cond)
         Y_co2[idx] = co2_eq_g_L
 
-    Si = sobol_analyze.analyze(
-        problem,
-        Y_co2,
-        calc_second_order=False,
-        print_to_console=False,
-        seed=seed,
-    )
+    if np.ptp(Y_co2) == 0:
+        # Sin varianza en la respuesta no se pueden estimar índices de Sobol.
+        Si = {key: np.full(problem["num_vars"], np.nan) for key in ("S1", "ST", "S1_conf", "ST_conf")}
+    else:
+        Si = sobol_analyze.analyze(
+            problem,
+            Y_co2,
+            calc_second_order=False,
+            print_to_console=False,
+            seed=seed,
+        )
 
     df = pd.DataFrame(
         {

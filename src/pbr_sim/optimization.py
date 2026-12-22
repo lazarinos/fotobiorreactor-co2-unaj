@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from scipy.optimize import differential_evolution
 
 from .config import (
+    DEFAULT_CO2_PPM,
     PRESSURE_SEA_LEVEL_ATM,
     OperatingConditions,
     ReactorGeometry,
@@ -46,6 +47,9 @@ def optimize_operation(
     maxiter: int = 35,
     popsize: int = 10,
     seed: int = 42,
+    *,
+    duration_days: float = 5.0,
+    co2_ppm: float = DEFAULT_CO2_PPM,
 ) -> OptimizationOutcome:
     """Optimiza condiciones de operacion (T, I, pH, vvm [, kLa]).
 
@@ -76,6 +80,8 @@ def optimize_operation(
             kLa_h=kLa_val,
             pressure_atm=pressure_atm,
             CT0_override=CT0_override,
+            duration_days=duration_days,
+            co2_ppm=co2_ppm,
         )
         co2_score, total_e = evaluate_fast_metrics(species=species, geometry=geom, conditions=cond)
         energy_penalty = energy_weight * total_e
@@ -100,6 +106,8 @@ def optimize_operation(
         kLa_h=None if couple_kla_to_vvm else float(best_x[4]),
         pressure_atm=pressure_atm,
         CT0_override=CT0_override,
+        duration_days=duration_days,
+        co2_ppm=co2_ppm,
     )
     best_sim = simulate_reactor(species=species, geometry=geom, conditions=best_cond, n_points=241)
     s = best_sim.summary
