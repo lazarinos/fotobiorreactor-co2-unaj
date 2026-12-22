@@ -67,18 +67,18 @@
   <!-- 1. PORTADA -->
   <section id="portada" class="hero">
     <div class="container hero-grid">
-      <div>
+      <div class="hero-copy">
         <div class="hero-eyebrow-row">
-          <div class="hero-inst">Universidad Nacional de Juliaca · Escuela Profesional de Ingeniería Ambiental y Forestal</div>
+          <div class="hero-inst">Universidad Nacional de Juliaca · Ingeniería Ambiental y Forestal</div>
           <span class="status-pill">Datos simulados · parámetros no calibrados</span>
         </div>
         <h1>Modelamiento cinético acoplado y optimización bio-computacional de un fotobiorreactor de columna de burbujeo</h1>
         <p class="hero-subtitle">
           Análisis comparativo dinámico de <em>Chlorella vulgaris</em> y <em>Arthrospira platensis</em> para la captura y fijación biológica de CO<sub>2</sub> atmosférico en condiciones de altitud (Juliaca, 3&nbsp;826&nbsp;m&nbsp;s.&nbsp;n.&nbsp;m., 0.62&nbsp;atm, 425&nbsp;ppm).
         </p>
-        <div class="toolbar-group">
-          <a href="#simulador" class="btn btn-primary">Abrir simulador interactivo</a>
-          <a href="#validacion" class="btn">Ver verificación numérica</a>
+        <div class="hero-actions">
+          <a href="#simulador" class="btn btn-primary btn-lg">Abrir simulador interactivo</a>
+          <a href="#validacion" class="btn btn-lg">Ver verificación numérica</a>
         </div>
         <div class="hero-meta-grid">
           <div class="meta-card">
@@ -91,14 +91,32 @@
           </div>
           <div class="meta-card">
             <div class="meta-label">Entorno de referencia</div>
-            <div class="meta-value mono">PBR: 0.10&nbsp;×&nbsp;1.00&nbsp;m (7.854&nbsp;L)<br />Útil (80&nbsp;%): 6.283&nbsp;L (H<sub>L</sub>&nbsp;=&nbsp;0.80&nbsp;m)<br />Juliaca · 0.62&nbsp;atm · 425&nbsp;ppm</div>
+            <div class="meta-value mono">PBR: 0.10&nbsp;×&nbsp;1.00&nbsp;m · 7.854&nbsp;L<br />Útil (80&nbsp;%): 6.283&nbsp;L<br />Juliaca · 0.62&nbsp;atm · 425&nbsp;ppm</div>
           </div>
         </div>
       </div>
       <div class="hero-visual">
-        <div id="hero-reactor-stage" style="width: 215px;"></div>
+        <figure class="hero-media">
+          <img
+            src="assets/hero-pbr.webp"
+            alt="Fotobiorreactor de columna de burbujeo de vidrio borosilicato con suspensión iluminada de microalgas y microburbujas ascendentes de CO2"
+            width="864"
+            height="1152"
+            class="hero-img"
+            fetchpriority="high"
+            decoding="async"
+          />
+          <figcaption class="hero-media-caption">
+            <span class="hero-dot" aria-hidden="true"></span>
+            <span class="mono">PBR 6.283 L · LED PAR · 0.62 atm</span>
+          </figcaption>
+        </figure>
       </div>
     </div>
+    <a href="#simulador" class="hero-scroll-cue" aria-label="Desplazarse al simulador interactivo">
+      <span>Explorar simulador</span>
+      <span class="hero-scroll-arrow" aria-hidden="true">↓</span>
+    </a>
   </section>
 
   <!-- 2. SIMULADOR INTERACTIVO -->
