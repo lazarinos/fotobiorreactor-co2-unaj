@@ -8,6 +8,7 @@
   const $ = (id) => document.getElementById(id);
 
   let importedRows = [];
+  let studySheets = [];
 
   function palette() {
     const isLight = document.documentElement.getAttribute("data-theme") === "light";
@@ -73,12 +74,14 @@
     let sse = 0;
     let sae = 0;
     let sape = 0;
+    let mapeDefined = true;
     let sumObs = 0;
     for (let i = 0; i < n; i++) {
       const err = obsX[i] - simX[i];
       sse += err * err;
       sae += Math.abs(err);
-      sape += Math.abs(err) / Math.max(Math.abs(obsX[i]), 1e-9);
+      if (obsX[i] > 0) sape += Math.abs(err) / obsX[i];
+      else mapeDefined = false;
       sumObs += obsX[i];
     }
     const meanObs = sumObs / n;
@@ -90,14 +93,17 @@
     return {
       rmse: Math.sqrt(sse / n),
       mae: sae / n,
-      mape: (sape / n) * 100.0,
+      mape: mapeDefined ? (sape / n) * 100.0 : null,
       r2: sst > 1e-12 ? 1.0 - sse / sst : NaN,
     };
   }
 
   function numOr(id, fallback) {
-    const v = parseFloat($(id).value);
-    return Number.isFinite(v) ? v : fallback;
+    const input = $(id);
+    const value = Number.isFinite(input.valueAsNumber) ? input.valueAsNumber : fallback;
+    const bounded = Math.max(Number(input.min), Math.min(Number(input.max), value));
+    input.value = String(bounded);
+    return bounded;
   }
 
   function renderComparison() {
@@ -109,23 +115,31 @@
     const speciesKey = $("imp-species").value;
     const maxDay = importedRows.length > 0 ? Math.min(365, Math.max(1, importedRows[importedRows.length - 1].t)) : 5;
 
-    const sim = simulateRK4(speciesKey, {
+    const conditions = {
       temperature_C: numOr("imp-t", 26.0),
       pH: numOr("imp-ph", 7.5),
-      irradiance_umol: Math.max(1, numOr("imp-i", 120.0)),
-      vvm: Math.max(0.01, numOr("imp-vvm", 0.20)),
-      co2_ppm: Math.max(1, numOr("imp-co2", 425.0)),
-      pressure_atm: Math.max(0.1, numOr("imp-patm", 0.62)),
-      CT0_override: Math.max(0.01, numOr("imp-ct0", 0.20)) / 1000.0,
+      irradiance_umol: numOr("imp-i", 120.0),
+      vvm: numOr("imp-vvm", 0.20),
+      co2_ppm: numOr("imp-co2", 425.0),
+      pressure_atm: numOr("imp-patm", 0.62),
+      CT0_override: numOr("imp-ct0", 0.20) / 1000.0,
+      X0_override: numOr("imp-x0", SPECIES[speciesKey].X0),
       duration_days: maxDay,
-    });
+    };
+    const sim = simulateRK4(speciesKey, conditions);
 
-    // Ajustar X0 si difiere en el archivo
-    const x0Input = parseFloat($("imp-x0").value);
     const simT = sim.series.t_days;
-    const simX = Number.isFinite(x0Input) && x0Input > 0
-      ? sim.series.X.map((v) => v * (x0Input / SPECIES[speciesKey].X0))
-      : sim.series.X;
+    const simX = sim.series.X;
+    const { records } = window.PBRWorkbook;
+    studySheets = [
+      records("Condiciones del estudio", [{
+        ...window.PBRWorkbook.conditions(sim, conditions),
+        "Biomasa inicial (g/L)": sim.summary.X0,
+        "Modelo": "Simulación acoplada con la biomasa inicial indicada",
+      }]),
+      { name: "Serie de biomasa", rows: [["Días", "Biomasa simulada (g/L)"], ...simT.map((t, i) => [t, simX[i]])] },
+    ];
+    $("btn-excel-study").disabled = false;
 
     const modelColor = speciesKey === "chlorella" ? pal.chl : pal.art;
     const overlayTraces = [
@@ -144,6 +158,18 @@
       const predX = obsT.map((t) => interpLinear(simT, simX, t));
       const residuals = obsX.map((o, i) => o - predX[i]);
       const m = computeMetrics(obsX, predX);
+      studySheets.push(
+        records("Métricas de error", [{
+          "Puntos comparados": obsT.length, "RMSE (g/L)": m.rmse, "MAE (g/L)": m.mae, "MAPE (%)": m.mape, "R²": m.r2,
+        }]),
+        {
+          name: "Observaciones y residuos",
+          rows: [
+            ["Días", "Biomasa observada (g/L)", "Biomasa interpolada (g/L)", "Residuo observado menos simulado (g/L)"],
+            ...obsT.map((t, i) => [t, obsX[i], predX[i], residuals[i]]),
+          ],
+        },
+      );
 
       overlayTraces.push({
         x: obsT,
@@ -155,7 +181,8 @@
 
       $("err-rmse").textContent = `${m.rmse.toFixed(4)} g/L`;
       $("err-mae").textContent = `${m.mae.toFixed(4)} g/L`;
-      $("err-mape").textContent = `${m.mape.toFixed(1)} %`;
+      $("err-mape").textContent = m.mape === null ? "—" : `${m.mape.toFixed(1)} %`;
+      $("err-mape").title = m.mape === null ? "Indefinido porque hay una observación igual a cero." : "";
       $("err-r2").textContent = Number.isFinite(m.r2) ? m.r2.toFixed(3) : "—";
       $("imp-plot-title").textContent = `RMSE = ${m.rmse.toFixed(4)} g/L · ${importedRows.length} ${importedRows.length === 1 ? "punto comparado" : "puntos comparados"}`;
 
@@ -185,6 +212,7 @@
       $("err-rmse").textContent = "—";
       $("err-mae").textContent = "—";
       $("err-mape").textContent = "—";
+      $("err-mape").removeAttribute("title");
       $("err-r2").textContent = "—";
       $("imp-plot-title").textContent = "Cargue datos para comparar con la simulación RK4";
       Plotly.react(
@@ -248,6 +276,7 @@
     if (window.PBRShell) {
       window.PBRShell.init({ onThemeChange: () => renderComparison() });
     }
+    window.PBRWorkbook.bind($("btn-excel-study"), "fotobiorreactor_estudio", () => studySheets);
 
     $("btn-download-template").addEventListener("click", () => {
       const csv = "tiempo_dias,X_g_L\n0,0.10\n1,0.12\n2,0.15\n3,0.19\n4,0.23\n5,0.27\n";
@@ -321,6 +350,13 @@
         }
         renderComparison();
       });
+      if (id !== "imp-species") {
+        $(id).addEventListener("keydown", (event) => {
+          if (event.key !== "Enter") return;
+          event.preventDefault();
+          renderComparison();
+        });
+      }
     }
 
     renderComparison();

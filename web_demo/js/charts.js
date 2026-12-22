@@ -6,6 +6,8 @@
 
 window.PBRCharts = (() => {
   const uplotInstances = {};
+  const plotlyReadouts = new Map();
+  const formatCoordinate = new Intl.NumberFormat("es", { maximumSignificantDigits: 6 }).format;
   let syncGroup = null;
   let activeTimeIdx = 0;
 
@@ -48,6 +50,95 @@ window.PBRCharts = (() => {
     };
   }
 
+  function makePointReadout(yLabel) {
+    const marker = document.createElement("span");
+    marker.className = "chart-point-marker";
+    marker.hidden = true;
+    const tooltip = document.createElement("div");
+    tooltip.className = "chart-point-tooltip";
+    tooltip.hidden = true;
+    const name = document.createElement("strong");
+    const coordinates = document.createElement("span");
+    const instruction = document.createElement("small");
+    instruction.textContent = "Clic en el punto para liberar";
+    tooltip.append(name, coordinates, instruction);
+    const announcement = document.createElement("output");
+    announcement.className = "chart-point-announcement";
+
+    let hovered = null;
+    let pinned = null;
+
+    function show(u) {
+      const point = pinned ?? hovered;
+      marker.hidden = tooltip.hidden = point === null;
+      if (!point) return;
+
+      const { index, series } = point;
+      const x = u.data[0][index];
+      const y = u.data[series][index];
+      const left = u.over.offsetLeft + u.valToPos(x, "x");
+      const top = u.over.offsetTop + u.valToPos(y, u.series[series].scale);
+      marker.style.left = `${left}px`;
+      marker.style.top = `${top}px`;
+      marker.style.backgroundColor = u.series[series].stroke(u, series);
+      name.textContent = u.series[series].label;
+      coordinates.textContent = `Día ${formatCoordinate(x)} · ${formatCoordinate(y)} ${yLabel}`;
+      instruction.hidden = pinned === null;
+
+      const boxWidth = tooltip.offsetWidth;
+      const boxHeight = tooltip.offsetHeight;
+      const boxX = left + boxWidth + 16 <= u.root.clientWidth ? left + 12 : left - boxWidth - 12;
+      const boxY = top >= boxHeight + 12 ? top - boxHeight - 8 : top + 8;
+      tooltip.style.left = `${Math.max(4, boxX)}px`;
+      tooltip.style.top = `${Math.max(4, Math.min(boxY, u.root.clientHeight - boxHeight - 4))}px`;
+    }
+
+    function pick(u, event) {
+      const rect = u.over.getBoundingClientRect();
+      const index = u.posToIdx(event.clientX - rect.left);
+      const mouseY = event.clientY - rect.top;
+      let closest = null;
+      let distance = Infinity;
+      for (let series = 1; series < u.series.length; series++) {
+        const y = u.data[series][index];
+        if (!u.series[series].show || !Number.isFinite(y)) continue;
+        const offset = Math.abs(u.valToPos(y, u.series[series].scale) - mouseY);
+        if (offset < distance) {
+          distance = offset;
+          closest = { index, series };
+        }
+      }
+      return closest;
+    }
+
+    return {
+      hooks: {
+        ready: [(u) => {
+          u.root.append(marker, tooltip, announcement);
+          u.over.classList.add("chart-point-target");
+          u.over.addEventListener("pointermove", (event) => {
+            if (pinned) return;
+            hovered = pick(u, event);
+            show(u);
+          });
+          u.over.addEventListener("pointerleave", () => {
+            hovered = null;
+            if (!pinned) show(u);
+          });
+          u.over.addEventListener("click", (event) => {
+            hovered = pick(u, event);
+            const samePoint = pinned && hovered &&
+              pinned.series === hovered.series && pinned.index === hovered.index;
+            pinned = samePoint ? null : hovered;
+            show(u);
+            announcement.value = pinned ? `${name.textContent} ${coordinates.textContent}` : "";
+          });
+        }],
+        setSize: [show],
+      },
+    };
+  }
+
   function buildUPlot(containerId, yLabel, seriesDefs, data) {
     const container = document.getElementById(containerId);
     if (!container || typeof uPlot === "undefined") return null;
@@ -60,9 +151,10 @@ window.PBRCharts = (() => {
     }
     container.innerHTML = "";
     const pal = themePalette();
+    const expanded = Boolean(container.closest(".expanded-chart-card"));
     const width = Math.max(180, container.clientWidth || 300);
-    const height = container.closest(".expanded-chart-card")
-      ? Math.max(120, container.clientHeight || 180)
+    const height = expanded
+      ? Math.max(100, container.clientHeight || 150)
       : 195;
 
     if (!syncGroup && uPlot.sync) {
@@ -72,8 +164,8 @@ window.PBRCharts = (() => {
     const opts = {
       width,
       height,
-      padding: [10, 12, 0, 0],
-      plugins: [makeCursorLinePlugin()],
+      padding: expanded ? [5, 7, 0, 0] : [10, 12, 0, 0],
+      plugins: [makeCursorLinePlugin(), makePointReadout(yLabel)],
       cursor: {
         sync: syncGroup ? { key: syncGroup.key } : undefined,
         drag: { x: false, y: false },
@@ -88,8 +180,8 @@ window.PBRCharts = (() => {
           grid: { stroke: pal.grid, width: 1 },
           ticks: { stroke: pal.grid },
           label: "Días",
-          labelSize: 16,
-          size: 28,
+          labelSize: expanded ? 12 : 16,
+          size: expanded ? 21 : 28,
           splits: (_u, _axisIdx, min, max) => {
             const span = max - min;
             const step = span <= 7 ? 1 : span <= 15 ? 2 : span <= 35 ? 5 : 10;
@@ -107,8 +199,8 @@ window.PBRCharts = (() => {
           grid: { stroke: pal.grid, width: 1 },
           ticks: { stroke: pal.grid },
           label: yLabel,
-          labelSize: 16,
-          size: 56,
+          labelSize: expanded ? 12 : 16,
+          size: expanded ? 43 : 56,
           values: (_u, vals) => {
             if (yLabel === "h⁻¹") return vals.map((v) => v.toFixed(3));
             if (yLabel === "g/L") return vals.map((v) => v.toFixed(2));
@@ -195,7 +287,7 @@ window.PBRCharts = (() => {
       if (container && inst && inst.setSize) {
         const width = Math.max(180, container.clientWidth || 300);
         const height = container.closest(".expanded-chart-card")
-          ? Math.max(120, container.clientHeight || 180)
+          ? Math.max(100, container.clientHeight || 150)
           : 195;
         inst.setSize({ width, height });
       }
@@ -213,6 +305,40 @@ window.PBRCharts = (() => {
     return String(raw)
       .replace("I (umol/m2·s)", "I (µmol/m²·s)")
       .replace("kLa (h^-1)", "kₗa (h⁻¹)");
+  }
+
+  function renderPlotlyWithReadout(id, traces, layout, axes) {
+    const chart = document.getElementById(id);
+    if (!chart) return;
+    let readout = plotlyReadouts.get(id);
+    if (!readout) {
+      readout = document.createElement("output");
+      readout.className = "plotly-point-readout";
+      readout.hidden = true;
+      chart.after(readout);
+      plotlyReadouts.set(id, readout);
+    }
+    const hovertemplate = axes.map(([key, label, unit]) =>
+      `${label}: %{${key}${key === "y" && unit === null ? "" : ":.6g"}}${unit ? ` ${unit}` : ""}`,
+    ).join("<br>");
+    const data = traces.map((trace) => ({ ...trace, hovertemplate }));
+    Plotly.react(chart, data, layout, { responsive: true, displayModeBar: false }).then(() => {
+      if (plotlyReadouts.get(id) !== readout || !chart.on) return;
+      if (readout.onPointClick) chart.removeListener("plotly_click", readout.onPointClick);
+      readout.onPointClick = ({ points }) => {
+        const point = points[0];
+        if (!point) return;
+        const values = axes.map(([key, label, unit]) => {
+          const value = point[key];
+          const text = Number.isFinite(value) ? formatCoordinate(value) : value;
+          return `${label} ${text}${unit ? ` ${unit}` : ""}`;
+        });
+        const series = point.fullData.name;
+        readout.value = [series, ...values].filter(Boolean).join(" · ");
+        readout.hidden = false;
+      };
+      chart.on("plotly_click", readout.onPointClick);
+    });
   }
 
   function renderSobolCharts(pyData) {
@@ -243,9 +369,10 @@ window.PBRCharts = (() => {
     ];
 
     for (const cfg of configs) {
-      const top = [...cfg.rows].sort((a, b) => b.ST - a.ST)[0];
-      const topPct = Math.round(top.ST * 100);
-      const titleMsg = `${prettySobolLabel(top.variable)} explica el ${topPct} % de la variación en ${cfg.species}`;
+      const top = cfg.rows.filter((row) => Number.isFinite(row.ST)).sort((a, b) => b.ST - a.ST)[0];
+      const titleMsg = top
+        ? `${cfg.species}: mayor efecto total en ${prettySobolLabel(top.variable)} (Sₜ ${top.ST.toFixed(2)})`
+        : `${cfg.species}: índices indefinidos sin variación en la respuesta`;
       const titleNode = document.getElementById(`${cfg.elId}-title`);
       if (titleNode) titleNode.textContent = titleMsg;
 
@@ -298,7 +425,7 @@ window.PBRCharts = (() => {
         legend: { orientation: "h", x: 0, y: 1.15 },
       };
 
-      Plotly.react(cfg.elId, traces, layout, { responsive: true, displayModeBar: false });
+      renderPlotlyWithReadout(cfg.elId, traces, layout, [["y", "Variable", null], ["x", "Índice de Sobol", ""]]);
     }
   }
 
@@ -309,6 +436,7 @@ window.PBRCharts = (() => {
     const specs = [
       {
         elId: "plot-surface-chlorella",
+        species: "Chlorella",
         surf: pyData.surfaces.chlorella,
         colorscale: [
           [0, "#0B1F24"],
@@ -318,6 +446,7 @@ window.PBRCharts = (() => {
       },
       {
         elId: "plot-surface-arthrospira",
+        species: "Arthrospira",
         surf: pyData.surfaces.arthrospira,
         colorscale: [
           [0, "#0B1F24"],
@@ -330,6 +459,7 @@ window.PBRCharts = (() => {
     for (const s of specs) {
       const trace = {
         type: "surface",
+        name: s.species,
         x: s.surf.T,
         y: s.surf.pH,
         z: s.surf.Z,
@@ -353,7 +483,7 @@ window.PBRCharts = (() => {
         },
       };
 
-      Plotly.react(s.elId, [trace], layout, { responsive: true, displayModeBar: false });
+      renderPlotlyWithReadout(s.elId, [trace], layout, [["x", "Temperatura", "°C"], ["y", "pH", ""], ["z", "CO₂ eq.", "g/L"]]);
     }
   }
 
@@ -402,7 +532,7 @@ window.PBRCharts = (() => {
       legend: { orientation: "h", x: 0, y: 1.18 },
     };
 
-    Plotly.react("plot-validation", traces, layout, { responsive: true, displayModeBar: false });
+    renderPlotlyWithReadout("plot-validation", traces, layout, [["x", "Tiempo", "d"], ["y", "Biomasa", "g/L"]]);
   }
 
   function destroy() {
@@ -415,6 +545,8 @@ window.PBRCharts = (() => {
       delete uplotInstances[id];
     }
     syncGroup = null;
+    for (const readout of plotlyReadouts.values()) readout.remove();
+    plotlyReadouts.clear();
     if (typeof Plotly !== "undefined") {
       for (const id of [
         "plot-sobol-chlorella",
