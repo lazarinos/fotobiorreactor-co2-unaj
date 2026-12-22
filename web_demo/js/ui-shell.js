@@ -150,10 +150,70 @@ window.PBRShell = (() => {
     listeners.push({ target, event, handler });
   }
 
+  function setupMobileNav() {
+    const topbar = document.querySelector(".topbar");
+    const inner = document.querySelector(".topbar-inner");
+    const actions = document.querySelector(".topbar-actions");
+    const nav = document.querySelector(".nav-links");
+    if (!topbar || !inner || !actions || !nav) return;
+
+    // Evitar duplicación si init se ejecuta más de una vez
+    if (document.getElementById("btn-nav-toggle")) return;
+
+    const btn = document.createElement("button");
+    btn.id = "btn-nav-toggle";
+    btn.type = "button";
+    btn.className = "btn btn-icon nav-toggle";
+    btn.setAttribute("aria-label", "Abrir menú de navegación");
+    btn.setAttribute("aria-expanded", "false");
+    if (!nav.id) nav.id = "primary-nav";
+    btn.setAttribute("aria-controls", nav.id);
+    btn.innerHTML =
+      '<span class="nav-toggle-bars" aria-hidden="true"><span></span><span></span><span></span></span>';
+    actions.appendChild(btn);
+
+    const backdrop = document.createElement("div");
+    backdrop.className = "nav-backdrop";
+    backdrop.setAttribute("aria-hidden", "true");
+    document.body.appendChild(backdrop);
+
+    const setOpen = (open) => {
+      const next = Boolean(open);
+      topbar.classList.toggle("is-menu-open", next);
+      nav.classList.toggle("is-open", next);
+      backdrop.classList.toggle("is-open", next);
+      btn.setAttribute("aria-expanded", String(next));
+      btn.setAttribute("aria-label", next ? "Cerrar menú de navegación" : "Abrir menú de navegación");
+      document.body.classList.toggle("nav-locked", next);
+    };
+
+    addListener(btn, "click", () => {
+      setOpen(!topbar.classList.contains("is-menu-open"));
+    });
+    addListener(backdrop, "click", () => setOpen(false));
+    addListener(document, "keydown", (e) => {
+      if (e.key === "Escape" && topbar.classList.contains("is-menu-open")) {
+        setOpen(false);
+        btn.focus();
+      }
+    });
+    addListener(window, "resize", () => {
+      if (window.innerWidth > 900 && topbar.classList.contains("is-menu-open")) {
+        setOpen(false);
+      }
+    });
+
+    const allLinks = nav.querySelectorAll("a");
+    for (const a of allLinks) {
+      addListener(a, "click", () => setOpen(false));
+    }
+  }
+
   function init({ onThemeChange } = {}) {
     applyTheme(getTheme(), false);
     syncNavFromLocation();
     setupScrollSpy();
+    setupMobileNav();
 
     // Evitar desplazamiento errático al hacer clic en anclas internas
     const navLinks = document.querySelectorAll('.nav-links a[href^="#"]');
