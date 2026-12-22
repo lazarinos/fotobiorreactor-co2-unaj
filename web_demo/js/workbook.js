@@ -1,6 +1,55 @@
 /** Exportación de las tablas y series que utiliza el simulador. */
 window.PBRWorkbook = (() => {
-  const serverHelp = "Abre la web con el servidor Python del proyecto para usar esta función.";
+  const analysisHelp =
+    "Mostrando resultados precalculados (SALib + Differential Evolution). " +
+    "El recálculo en vivo requiere ejecutar el servidor local (abrir_web_demo.bat).";
+  const SHEETJS_URL = "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js";
+  let sheetJsPromise = null;
+
+  function loadSheetJS() {
+    if (window.XLSX) return Promise.resolve(window.XLSX);
+    if (!sheetJsPromise) {
+      sheetJsPromise = new Promise((resolve, reject) => {
+        const script = document.createElement("script");
+        script.src = SHEETJS_URL;
+        script.async = true;
+        script.onload = () => resolve(window.XLSX);
+        script.onerror = () => {
+          sheetJsPromise = null;
+          reject(new Error("No se pudo cargar el generador Excel en el navegador. Revisa tu conexión."));
+        };
+        document.head.appendChild(script);
+      });
+    }
+    return sheetJsPromise;
+  }
+
+  function safeSheetName(raw, used) {
+    const cleaned = String(raw || "Hoja")
+      .replace(/[\\/*?:[\]]/g, " ")
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, 31) || "Hoja";
+    let name = cleaned;
+    let n = 2;
+    while (used.has(name.toLowerCase())) {
+      const suffix = ` (${n++})`;
+      name = cleaned.slice(0, 31 - suffix.length) + suffix;
+    }
+    used.add(name.toLowerCase());
+    return name;
+  }
+
+  async function downloadExcelClientSide(sheets, filename) {
+    const XLSX = await loadSheetJS();
+    const wb = XLSX.utils.book_new();
+    const used = new Set();
+    for (const sheet of sheets || []) {
+      const ws = XLSX.utils.aoa_to_sheet(sheet.rows || []);
+      XLSX.utils.book_append_sheet(wb, ws, safeSheetName(sheet.name, used));
+    }
+    XLSX.writeFile(wb, `${filename}.xlsx`);
+  }
 
   async function post(route, payload) {
     let response;
@@ -11,13 +60,13 @@ window.PBRWorkbook = (() => {
         body: JSON.stringify(payload),
       });
     } catch {
-      throw new Error(serverHelp);
+      throw new Error(analysisHelp);
     }
     if (!response.ok) {
       if (response.headers.get("Content-Type")?.includes("application/json")) {
         throw new Error((await response.json()).error);
       }
-      throw new Error(serverHelp);
+      throw new Error(analysisHelp);
     }
     return response;
   }
@@ -95,13 +144,20 @@ window.PBRWorkbook = (() => {
       button.disabled = true;
       button.textContent = "Preparando Excel…";
       try {
-        const response = await post("excel", { sheets: getSheets() });
-        const url = URL.createObjectURL(await response.blob());
-        const link = document.createElement("a");
-        link.href = url;
-        link.download = `${filename}.xlsx`;
-        link.click();
-        setTimeout(() => URL.revokeObjectURL(url), 1500);
+        const sheets = getSheets();
+        try {
+          const response = await post("excel", { sheets });
+          const url = URL.createObjectURL(await response.blob());
+          const link = document.createElement("a");
+          link.href = url;
+          link.download = `${filename}.xlsx`;
+          link.click();
+          setTimeout(() => URL.revokeObjectURL(url), 1500);
+        } catch {
+          // Respaldo 100 % en el navegador (producción estática sin servidor Python)
+          await downloadExcelClientSide(sheets, filename);
+        }
+        status.textContent = "Excel descargado.";
       } catch (error) {
         status.textContent = error.message;
       } finally {
