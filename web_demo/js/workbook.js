@@ -2,7 +2,8 @@
 window.PBRWorkbook = (() => {
   const analysisHelp =
     "Mostrando resultados precalculados (SALib + Differential Evolution). " +
-    "El recálculo en vivo requiere ejecutar el servidor local (abrir_web_demo.bat).";
+    "Para recalcular en vivo usa la app Python en la nube (fotobiorreactor-unaj.streamlit.app) " +
+    "o el servidor local (abrir_web_demo.bat).";
   const SHEETJS_URL = "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js";
   let sheetJsPromise = null;
 

@@ -73,14 +73,16 @@ node --test tests/test_web_model.cjs
 
 Para verificar el flujo en la interfaz, cambia la duración, abre la vista ampliada y selecciona un punto en una gráfica. A continuación, ejecuta **Analizar ajustes actuales**, comprueba el escenario que se muestra en Sobol y Optimización y abre el Excel de la simulación.
 
-## Despliegue gratuito en la web (Streamlit Community Cloud)
+## Despliegue gratuito en la nube (ambos canales activos)
 
-El repositorio incluye `.python-version` (`3.11`), `.streamlit/config.toml` y `requirements.txt` con `-e .` para despliegue directo:
+El proyecto mantiene dos canales coherentes con **la misma fuente de verdad (`src/pbr_sim/config.py`)** y URLs limpias con HTTPS:
 
-1. Sube tus cambios a GitHub (`main`).
-2. Entra a [share.streamlit.io](https://share.streamlit.io) e inicia sesión con GitHub.
-3. Crea una nueva app seleccionando el repositorio `lazarinos/fotobiorreactor-co2-unaj`, rama `main` y archivo principal `app/dashboard.py`.
-4. Pulsa **Deploy**. El dashboard expondrá el simulador interactivo cacheado junto con las pestañas precalculadas de **Escenarios**, **Sensibilidad Sobol**, **Optimización (DE)** y **Descargas**.
+1. **Web interactiva rápida (Cloudflare Pages — sin dormirse):**
+   - [https://fotobiorreactor-unaj.pages.dev/](https://fotobiorreactor-unaj.pages.dev/)
+   - Incluye simulador RK4 en vivo, **reactor 3D con zoom**, portada física 60 fps, `/estudios` (importación CSV/JSON local), `/bitacora` y **descarga Excel (`.xlsx`) 100 % en el navegador**.
+2. **Motor Python completo en la nube (Streamlit Community Cloud):**
+   - [https://fotobiorreactor-unaj.streamlit.app/](https://fotobiorreactor-unaj.streamlit.app/)
+   - Incluye simulación SciPy, **recálculo en vivo de Sobol (`SALib`) y Optimización (`Differential Evolution`)**, escenarios comparativos y descarga Excel con `pbr_sim.workbook.workbook_bytes`.
 
 ## Colaboración, multi-agente y flujo hacia `main`
 
