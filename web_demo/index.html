@@ -567,7 +567,7 @@
         </table>
       </div>
       <div class="note-box">
-        <strong>Nota de coherencia entre versiones:</strong> Ambos motores (<code>src/pbr_sim/</code> en Python y <code>web_demo/js/model.js</code> en JavaScript) comparten los mismos parámetros unificados: <code>σ<sub>T</sub> = 3.3 °C</code> (<em>Chlorella</em>, Pavlov et al. 2025), <code>P = 0.62 atm</code> (estación SPJL Juliaca, 3 826 m s. n. m.), <code>CO₂ = 425 ppm</code> (NOAA 2025) y <code>d(ln H)/d(1/T) = 2300 K</code> (Burkholder et al., 2019). El historial completo se documenta en <a href="bitacora.html">Bitácora y Metodología</a>.
+        <strong>Nota de coherencia entre versiones:</strong> El motor científico en Python y la simulación interactiva web comparten exactamente los mismos parámetros unificados: <code>σ<sub>T</sub> = 3.3 °C</code> (<em>Chlorella</em>, Pavlov et al. 2025), <code>P = 0.62 atm</code> (estación SPJL Juliaca, 3&nbsp;826&nbsp;m&nbsp;s.&nbsp;n.&nbsp;m.), <code>CO₂ = 425 ppm</code> (NOAA 2025) y <code>d(ln H)/d(1/T) = 2300 K</code> (Burkholder et al., 2019). El historial de cambios y justificaciones se documenta en <a href="bitacora.html">Bitácora y Metodología</a>.
       </div>
     </div>
   </section>
@@ -613,6 +613,7 @@
 
   <!-- Datos de referencia generados desde Python + módulos JS -->
   <script src="data/python_reference.js"></script>
+  <script src="js/ui-shell.js"></script>
   <script src="js/model.js"></script>
   <script src="js/reactor-svg.js"></script>
   <script src="js/microscope-svg.js"></script>

@@ -457,24 +457,6 @@
       updateFrameVisuals();
     });
 
-    $("btn-theme").addEventListener("click", () => {
-      const root = document.documentElement;
-      const next = root.getAttribute("data-theme") === "light" ? "dark" : "light";
-      root.setAttribute("data-theme", next);
-      try {
-        localStorage.setItem("pbr-theme", next);
-      } catch (_err) {
-        // Ignorar si localStorage no está disponible
-      }
-      $("btn-theme").textContent = next === "light" ? "☾" : "☀";
-      recomputeAll();
-      if (window.PBR_PYTHON_DATA) {
-        window.PBRCharts.renderSobolCharts(window.PBR_PYTHON_DATA);
-        window.PBRCharts.renderOptimizationSurfaces(window.PBR_PYTHON_DATA);
-        runPythonVsJSValidation(window.PBR_PYTHON_DATA);
-      }
-    });
-
     window.addEventListener("resize", () => {
       if (resizeTimer) clearTimeout(resizeTimer);
       resizeTimer = setTimeout(() => {
@@ -515,8 +497,18 @@
   }
 
   function init() {
-    const isLight = document.documentElement.getAttribute("data-theme") === "light";
-    $("btn-theme").textContent = isLight ? "☾" : "☀";
+    if (window.PBRShell) {
+      window.PBRShell.init({
+        onThemeChange: () => {
+          recomputeAll();
+          if (window.PBR_PYTHON_DATA) {
+            window.PBRCharts.renderSobolCharts(window.PBR_PYTHON_DATA);
+            window.PBRCharts.renderOptimizationSurfaces(window.PBR_PYTHON_DATA);
+            runPythonVsJSValidation(window.PBR_PYTHON_DATA);
+          }
+        },
+      });
+    }
 
     mainReactor = window.PBRReactorSVG.createReactor($("reactor-main-stage"), { compact: false });
     heroReactor = window.PBRReactorSVG.createReactor($("hero-reactor-stage"), { compact: true });

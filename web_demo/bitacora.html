@@ -43,26 +43,26 @@
           <div class="section-kicker">Documentación técnica y trazabilidad</div>
           <h1 class="section-title">Bitácora de desarrollo, unificación de parámetros y decisiones de diseño</h1>
           <p class="section-lead">
-            Registro transparente de cómo se construyó el sistema bio-computacional, qué fuentes sustentan cada valor, por qué se eligieron las variables actuales y qué discrepancias se unificaron entre el informe preliminar, el motor Python (<code>pbr_sim</code>) y la aplicación web.
+            Registro transparente de cómo se construyó el sistema bio-computacional, qué fuentes sustentan cada valor, por qué se eligieron las variables actuales y qué discrepancias se unificaron entre el informe preliminar, el motor científico en Python y la aplicación web.
           </p>
         </div>
 
         <div class="timeline">
           <div class="timeline-item">
-            <h4>Etapa 1 · Núcleo físico-químico en Python (<code>src/pbr_sim/</code>)</h4>
-            <p>Implementación modular de geometría (<code>config.py</code>), equilibrio carbonato y ley de Henry (<code>chemistry.py</code>), cinética multiplicativa Monod + Gauss (<code>kinetics.py</code>), consumo energético isotérmico + LED (<code>energy.py</code>) e integración rígida con <code>scipy.integrate.solve_ivp(method="BDF")</code> (<code>reactor.py</code>). Validado con 7 pruebas unitarias en <code>tests/test_physics.py</code>.</p>
+            <h4>Etapa 1 · Núcleo físico-químico (Python)</h4>
+            <p>Implementación modular de la geometría de columna, equilibrio carbonato, ley de Henry, cinética multiplicativa Monod + Gauss, consumo energético (aireación isotérmica + LED) e integración rígida con SciPy (método BDF), verificada mediante pruebas unitarias de conservación de masa.</p>
           </div>
           <div class="timeline-item">
-            <h4>Etapa 2 · Escenarios, Sobol y optimización (<code>scripts/run_all.py</code>)</h4>
-            <p>Corridas comparativas (base adaptado, normalizado con igual C<sub>T0</sub> = 1.0 mmol/L y altitud Juliaca), análisis de sensibilidad global Sobol (<code>SALib</code>, N = 256 muestras base) y optimización evolutiva (<code>scipy.optimize.differential_evolution</code>).</p>
+            <h4>Etapa 2 · Escenarios, sensibilidad Sobol y optimización</h4>
+            <p>Corridas comparativas (base adaptado, normalizado con igual C<sub>T0</sub> = 1.0 mmol/L y altitud de Juliaca), análisis de sensibilidad global Sobol (<code>SALib</code>, N = 256 muestras base) y optimización evolutiva con <code>Differential Evolution</code>.</p>
           </div>
           <div class="timeline-item">
-            <h4>Etapa 3 · Dashboard Streamlit y Web App estática (<code>app/dashboard.py</code> y <code>web_demo/</code>)</h4>
-            <p>Se preparó un dashboard en Streamlit para despliegue gratuito en la nube y una aplicación web estática (HTML/CSS/JS + RK4 en navegador + KaTeX + uPlot + Plotly + SVG reactivo de columna y microscopio) alimentada por <code>scripts/export_web_data.py</code> → <code>web_demo/data/python_reference.js</code>.</p>
+            <h4>Etapa 3 · Visualización interactiva web</h4>
+            <p>Desarrollo de la aplicación web interactiva con integración RK4 en navegador, ecuaciones dinámicas (KaTeX), curvas sincronizadas (uPlot), superficies 3D (Plotly), vista reactiva de la columna y microscopio virtual.</p>
           </div>
           <div class="timeline-item">
-            <h4>Etapa 4 · Auditoría crítica y unificación Python ↔ JavaScript</h4>
-            <p>Se eliminó la divergencia de parámetros entre el informe preliminar, Python y la web demo, unificando <code>σ<sub>T</sub> = 3.3 °C</code> (<em>Chlorella</em>), <code>0.62 atm</code> (Juliaca), <code>425 ppm</code> (NOAA 2025) y <code>2300 K</code> (van 't Hoff), y verificando concordancia multi-temperatura (&lt; 0.0001 %).</p>
+            <h4>Etapa 4 · Auditoría crítica y unificación entre versiones</h4>
+            <p>Se eliminó la divergencia de parámetros entre el informe preliminar, el motor en Python y la versión web, unificando <code>σ<sub>T</sub> = 3.3 °C</code> (<em>Chlorella</em>), <code>0.62 atm</code> (Juliaca), <code>425 ppm</code> (NOAA 2025) y <code>2300 K</code> (van 't Hoff), con verificación numérica multi-temperatura (&lt; 0.0001 %).</p>
           </div>
         </div>
       </div>
@@ -151,24 +151,10 @@
     </div>
   </footer>
 
+  <script src="js/ui-shell.js"></script>
   <script>
     window.addEventListener("DOMContentLoaded", () => {
-      const btn = document.getElementById("btn-theme");
-      const syncIcon = () => {
-        btn.textContent = document.documentElement.getAttribute("data-theme") === "light" ? "☾" : "☀";
-      };
-      syncIcon();
-      btn.addEventListener("click", () => {
-        const root = document.documentElement;
-        const next = root.getAttribute("data-theme") === "light" ? "dark" : "light";
-        root.setAttribute("data-theme", next);
-        try {
-          localStorage.setItem("pbr-theme", next);
-        } catch (_err) {
-          // Ignorar si localStorage no está disponible
-        }
-        syncIcon();
-      });
+      if (window.PBRShell) window.PBRShell.init();
       const eqBlock = document.getElementById("bit-eq-block");
       if (typeof katex !== "undefined") {
         katex.render(

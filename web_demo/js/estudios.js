@@ -244,25 +244,10 @@
     }
   }
 
-  function syncThemeButton() {
-    const isLight = document.documentElement.getAttribute("data-theme") === "light";
-    $("btn-theme").textContent = isLight ? "☾" : "☀";
-  }
-
   function init() {
-    syncThemeButton();
-    $("btn-theme").addEventListener("click", () => {
-      const root = document.documentElement;
-      const next = root.getAttribute("data-theme") === "light" ? "dark" : "light";
-      root.setAttribute("data-theme", next);
-      try {
-        localStorage.setItem("pbr-theme", next);
-      } catch (_err) {
-        // Ignorar si localStorage no está disponible
-      }
-      syncThemeButton();
-      renderComparison();
-    });
+    if (window.PBRShell) {
+      window.PBRShell.init({ onThemeChange: () => renderComparison() });
+    }
 
     $("btn-download-template").addEventListener("click", () => {
       const csv = "tiempo_dias,X_g_L\n0,0.10\n1,0.12\n2,0.15\n3,0.19\n4,0.23\n5,0.27\n";
