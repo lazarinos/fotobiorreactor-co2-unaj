@@ -609,7 +609,7 @@ h1.section-title {
 
 .sim-layout {
   display: grid;
-  grid-template-columns: 326px 276px minmax(0, 1fr);
+  grid-template-columns: 326px 340px minmax(0, 1fr);
   gap: 1.25rem;
   align-items: stretch;
 }
@@ -769,8 +769,8 @@ input[type="checkbox"] {
 .reactor-3d-wrap {
   position: relative;
   width: 100%;
-  max-width: 320px;
-  min-height: 300px;
+  max-width: 420px;
+  min-height: 360px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -778,7 +778,7 @@ input[type="checkbox"] {
   margin: auto 0;
   overflow: hidden;
   border-radius: 12px;
-  background: radial-gradient(ellipse at 50% 54%, rgba(43, 108, 112, 0.15), transparent 67%);
+  background: radial-gradient(ellipse at 50% 53%, rgba(66, 145, 140, 0.25), rgba(15, 38, 43, 0.05) 62%, transparent 76%);
 }
 
 .reactor-3d-canvas {
@@ -802,6 +802,237 @@ input[type="checkbox"] {
   gap: 0.3rem;
 }
 
+.reactor-card-heading,
+.expanded-reactor-title {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.reactor-card-heading {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.45rem;
+}
+
+.reactor-card-heading .card-subtitle {
+  margin-bottom: 0;
+}
+
+.btn-expand {
+  align-self: flex-end;
+  flex: 0 0 auto;
+  color: var(--text);
+  background: var(--bg-elevated);
+  border-color: var(--border-strong);
+  font-size: 0.74rem;
+}
+
+.btn-expand span {
+  margin-right: 0.35rem;
+  font-size: 1rem;
+}
+
+.simulation-modal {
+  width: min(1500px, calc(100vw - 40px));
+  max-width: none;
+  height: min(940px, calc(100dvh - 20px));
+  max-height: none;
+  padding: 0;
+  overflow: hidden;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border-strong);
+  border-radius: 18px;
+  box-shadow: 0 24px 90px rgba(0, 0, 0, 0.52);
+}
+
+.simulation-modal::backdrop {
+  background: rgba(2, 10, 12, 0.78);
+  backdrop-filter: blur(7px);
+}
+
+.simulation-modal-shell {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  padding: clamp(1rem, 2vw, 2rem);
+  overflow: auto;
+}
+
+.simulation-modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.85rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.simulation-modal-header .eyebrow {
+  margin: 0 0 0.35rem;
+  color: var(--arthrospira);
+  font: 600 0.68rem var(--font-mono);
+  letter-spacing: 0.09em;
+}
+
+.simulation-modal-header h2 {
+  margin: 0;
+  font-size: clamp(1.15rem, 2vw, 1.65rem);
+}
+
+.simulation-modal-header p:last-child {
+  margin: 0.35rem 0 0;
+  color: var(--text-muted);
+  font-size: 0.86rem;
+}
+
+.modal-close {
+  color: var(--text);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  font-size: 1.45rem;
+}
+
+.simulation-modal-grid {
+  display: grid;
+  grid-template-columns: minmax(290px, 0.78fr) minmax(0, 2.2fr);
+  grid-template-rows: minmax(0, 1fr);
+  gap: 0.85rem;
+  flex: 1;
+  min-height: 0;
+  padding: 1rem 0;
+}
+
+.expanded-reactor-panel,
+.expanded-chart-card {
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  background: var(--surface);
+}
+
+.expanded-reactor-panel {
+  display: flex;
+  flex-direction: column;
+  padding: 1rem;
+}
+
+.expanded-reactor-title {
+  align-items: center;
+}
+
+.expanded-reactor-title h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.expanded-reactor-title .status-pill {
+  white-space: normal;
+  text-align: center;
+}
+
+.reactor-3d-expanded {
+  width: 100%;
+  max-width: none;
+  min-height: 220px;
+  flex: 1;
+  background: radial-gradient(ellipse at 50% 52%, rgba(66, 145, 140, 0.30), rgba(15, 38, 43, 0.04) 64%, transparent 78%);
+}
+
+.reactor-3d-expanded .reactor-3d-hint {
+  font-size: 0.66rem;
+}
+
+.reactor-3d-expanded .reactor-3d-controls button {
+  width: 36px;
+  height: 36px;
+  font-size: 1.2rem;
+}
+
+.expanded-readouts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.expanded-readouts > div {
+  display: flex;
+  flex-direction: column;
+  gap: 0.18rem;
+  padding: 0.36rem 0.55rem;
+  border-radius: 8px;
+  background: var(--bg-elevated);
+}
+
+.expanded-readouts span {
+  color: var(--text-muted);
+  font-size: 0.7rem;
+}
+
+.expanded-readouts strong {
+  font: 600 0.87rem var(--font-mono);
+}
+
+.expanded-charts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(190px, 1fr));
+  gap: 0.75rem;
+  height: 100%;
+  min-height: 0;
+}
+
+.expanded-chart-card {
+  display: flex;
+  flex-direction: column;
+  padding: 0.75rem 0.85rem 0.5rem;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.expanded-chart-card h3 {
+  margin: 0;
+  font-size: 0.88rem;
+}
+
+.expanded-chart-card p {
+  margin: 0.15rem 0 0;
+  color: var(--text-muted);
+  font-size: 0.7rem;
+}
+
+.expanded-chart-card .uplot-wrap {
+  flex: 1;
+  height: auto;
+  min-height: 0;
+}
+
+.expanded-transport {
+  display: grid;
+  grid-template-columns: auto auto minmax(160px, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem;
+  padding-top: 0.8rem;
+  border-top: 1px solid var(--border);
+}
+
+.expanded-transport .mono {
+  white-space: nowrap;
+}
+
+.expanded-transport input[type="range"] {
+  accent-color: var(--arthrospira);
+}
+
+.expanded-transport > span:last-child {
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  text-align: right;
+}
+
 .reactor-3d-controls button {
   width: 30px;
   height: 30px;
@@ -820,10 +1051,7 @@ input[type="checkbox"] {
 }
 
 .reactor-3d-hint {
-  margin-left: 0.25rem;
-  color: var(--text-muted);
-  font: 0.58rem var(--font-mono);
-  white-space: nowrap;
+  display: none;
 }
 
 .telem-caption {
@@ -1306,6 +1534,51 @@ footer {
   }
   .reactor-stage {
     min-height: auto;
+  }
+}
+
+@media (max-width: 980px) {
+  .simulation-modal-grid {
+    grid-template-columns: 1fr;
+  }
+  .reactor-3d-expanded {
+    min-height: 260px;
+    flex: none;
+  }
+  .expanded-charts {
+    min-height: 650px;
+  }
+  .expanded-transport {
+    grid-template-columns: auto auto minmax(100px, 1fr);
+  }
+  .expanded-transport > span:last-child {
+    grid-column: 1 / -1;
+    text-align: left;
+  }
+}
+
+@media (max-width: 620px) {
+  .simulation-modal {
+    width: calc(100vw - 12px);
+    height: calc(100dvh - 12px);
+    border-radius: 12px;
+  }
+  .simulation-modal-shell {
+    padding: 0.75rem;
+  }
+  .expanded-charts {
+    grid-template-columns: 1fr;
+    grid-template-rows: none;
+    min-height: 0;
+  }
+  .expanded-chart-card {
+    min-height: 245px;
+  }
+  .expanded-transport {
+    grid-template-columns: auto 1fr;
+  }
+  .expanded-transport input[type="range"] {
+    grid-column: 1 / -1;
   }
 }
 

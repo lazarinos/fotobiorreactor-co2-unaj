@@ -226,8 +226,15 @@
         <!-- Centro: Reactor 3D animado con giro y zoom -->
         <div class="card reactor-stage">
           <div style="width:100%;">
-            <h3 class="card-title">Columna de burbujeo</h3>
-            <p class="card-subtitle">0.10 m × 1.00 m · 80 % volumen útil</p>
+            <div class="reactor-card-heading">
+              <div>
+                <h3 class="card-title">Columna de burbujeo</h3>
+                <p class="card-subtitle">0.10 m × 1.00 m · 80 % volumen útil</p>
+              </div>
+              <button id="btn-open-expanded" class="btn btn-expand" type="button" aria-haspopup="dialog" aria-controls="simulation-modal">
+                <span aria-hidden="true">⛶</span> Ampliar simulación
+              </button>
+            </div>
           </div>
           <div id="reactor-main-stage" class="reactor-3d-wrap"></div>
           <div id="telem-caption" class="telem-caption">Estado actual · Chlorella (t = 0.0 d)</div>
@@ -263,6 +270,46 @@
           </div>
         </div>
       </div>
+
+      <dialog id="simulation-modal" class="simulation-modal" aria-labelledby="simulation-modal-title">
+        <div class="simulation-modal-shell">
+          <header class="simulation-modal-header">
+            <div>
+              <p class="eyebrow">VISTA AMPLIADA · SIMULACIÓN EN TIEMPO REAL</p>
+              <h2 id="simulation-modal-title">Fotobiorreactor y curvas del proceso</h2>
+              <p>La especie, parámetros, tiempo y gráficas permanecen sincronizados con el simulador principal.</p>
+            </div>
+            <button id="btn-close-expanded" class="btn btn-icon modal-close" type="button" aria-label="Cerrar simulación ampliada">×</button>
+          </header>
+          <div class="simulation-modal-grid">
+            <section class="expanded-reactor-panel" aria-label="Fotobiorreactor animado ampliado">
+              <div class="expanded-reactor-title">
+                <h3>Columna de burbujeo</h3>
+                <span id="expanded-species" class="status-pill">Chlorella vulgaris</span>
+              </div>
+              <div id="reactor-expanded-stage" class="reactor-3d-wrap reactor-3d-expanded"></div>
+              <div class="expanded-readouts">
+                <div><span>Biomasa</span><strong id="expanded-x">0.100 g/L</strong></div>
+                <div><span>Carbono C<sub>T</sub></span><strong id="expanded-ct">0.200 mmol/L</strong></div>
+                <div><span>Crecimiento μ</span><strong id="expanded-mu">0.0000 h⁻¹</strong></div>
+                <div><span>Aireación</span><strong id="expanded-vvm">0.20 vvm</strong></div>
+              </div>
+            </section>
+            <section class="expanded-charts" aria-label="Gráficas de la simulación">
+              <article class="expanded-chart-card"><h3>Biomasa X(t)</h3><p>Chlorella y Arthrospira</p><div id="expanded-chart-biomass" class="uplot-wrap"></div></article>
+              <article class="expanded-chart-card"><h3>Carbono inorgánico C<sub>T</sub>(t)</h3><p>Reserva disuelta</p><div id="expanded-chart-ct" class="uplot-wrap"></div></article>
+              <article class="expanded-chart-card"><h3>CO₂ transferido M<sub>atm</sub>(t)</h3><p>Acumulado desde la fase gaseosa</p><div id="expanded-chart-matm" class="uplot-wrap"></div></article>
+              <article class="expanded-chart-card"><h3>Velocidad específica μ(t)</h3><p>Respuesta cinética</p><div id="expanded-chart-mu" class="uplot-wrap"></div></article>
+            </section>
+          </div>
+          <footer class="expanded-transport">
+            <button id="expanded-play" class="btn btn-primary" type="button">Pausar</button>
+            <span id="expanded-time-readout" class="mono">Día 0.00 / 5.00</span>
+            <input id="expanded-time" type="range" min="0" max="100" value="0" aria-label="Tiempo de la simulación ampliada" />
+            <span>Arrastra el reactor para girarlo · usa +/− o la rueda para acercar</span>
+          </footer>
+        </div>
+      </dialog>
 
       <!-- Vista microscópica + factores limitantes -->
       <div class="card bio-strip" aria-label="Vista microscópica del cultivo y factores limitantes">

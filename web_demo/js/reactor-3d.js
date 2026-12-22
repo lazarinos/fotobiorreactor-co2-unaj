@@ -20,7 +20,7 @@ window.PBRReactor3D = (() => {
     const buttons = document.createElement("div");
     buttons.className = "reactor-3d-controls";
     buttons.setAttribute("aria-label", "Controles de vista 3D");
-    buttons.innerHTML = `<button type="button" aria-label="Alejar reactor" title="Alejar">−</button><button type="button" aria-label="Acercar reactor" title="Acercar">+</button><button type="button" aria-label="Restablecer vista 3D" title="Restablecer vista">↺</button><span class="reactor-3d-hint">Arrastra para girar · rueda o +/− para acercar</span>`;
+    buttons.innerHTML = `<button type="button" aria-label="Alejar reactor" title="Alejar">−</button><button type="button" aria-label="Acercar reactor" title="Acercar">+</button><button type="button" aria-label="Restablecer vista 3D" title="Restablecer vista">↺</button>`;
     container.appendChild(buttons);
     const [zoomOut, zoomIn, reset] = buttons.querySelectorAll("button");
 
@@ -28,9 +28,9 @@ window.PBRReactor3D = (() => {
       speciesKey: "chlorella", biomass: 0.1, vvm: 0.2, irradiance: 120,
       kLa: 32, co2ppm: 425, pressureAtm: 0.62, fT: 1, fpH: 1,
     };
-    let yaw = -0.42;
-    let pitch = -0.12;
-    let zoom = 1;
+    let yaw = -0.52;
+    let pitch = -0.16;
+    let zoom = 1.08;
     let width = 1;
     let height = 1;
     let dpr = 1;
@@ -54,7 +54,7 @@ window.PBRReactor3D = (() => {
       spin: i * 0.73,
     }));
 
-    const camera = { distance: 5.2 };
+    const camera = { distance: 4.35 };
     function project(x, y, z) {
       const cy = Math.cos(yaw), sy = Math.sin(yaw);
       const cp = Math.cos(pitch), sp = Math.sin(pitch);
@@ -62,7 +62,7 @@ window.PBRReactor3D = (() => {
       const rz = x * sy + z * cy;
       const ry = y * cp - rz * sp;
       const depth = camera.distance - (rz * cp + y * sp);
-      const k = (height * 1.75) * zoom / Math.max(1.8, depth);
+      const k = (height * 0.92) * zoom / Math.max(1.8, depth);
       return { x: width * 0.5 + rx * k, y: height * 0.51 - ry * k, scale: k, depth };
     }
 
@@ -105,14 +105,14 @@ window.PBRReactor3D = (() => {
       ctx.clearRect(0, 0, width, height);
       const cx = width * 0.5;
       const topY = 0.38;
-      const bottomY = -2.28;
-      const radius = 0.37;
-      const liquidY = -1.75;
+      const bottomY = -1.96;
+      const radius = 0.49;
+      const liquidY = bottomY + (topY - bottomY) * 0.80;
       const isChl = state.speciesKey === "chlorella";
       const vigor = clamp(state.fT * state.fpH, 0, 1);
       const density = clamp((Math.log1p(Math.max(0, state.biomass - 0.08) * 2.6) / Math.log1p(4)), 0, 1);
-      const liquidBase = isChl ? [135, 192, 84] : [77, 190, 207];
-      const liquidDeep = isChl ? [29, 91, 38] : [10, 83, 105];
+      const liquidBase = isChl ? [119, 192, 58] : [44, 190, 211];
+      const liquidDeep = isChl ? [20, 96, 32] : [7, 82, 112];
 
       // Base de apoyo y difusor.
       const foot = pathEllipse(bottomY - 0.08, radius * 1.24);
@@ -129,31 +129,26 @@ window.PBRReactor3D = (() => {
       const rightBottom = project(radius, bottomY, 0);
       const liquidTop = pathEllipse(liquidY, radius * 0.985);
       const liquidBottom = pathEllipse(bottomY + 0.04, radius * 0.985);
-      ctx.save();
-      ctx.beginPath();
-      ctx.moveTo(topEllipse[0].x, topEllipse[0].y);
-      for (let i = 1; i < topEllipse.length; i++) ctx.lineTo(topEllipse[i].x, topEllipse[i].y);
-      for (let i = bottomEllipse.length - 1; i >= 0; i--) ctx.lineTo(bottomEllipse[i].x, bottomEllipse[i].y);
-      ctx.closePath();
-      ctx.clip();
-      const liquidTopMid = liquidTop[0].y;
-      const liquidBottomMid = liquidBottom[Math.floor(liquidBottom.length / 2)].y;
-      const grad = ctx.createLinearGradient(0, liquidTopMid, 0, liquidBottomMid);
-      grad.addColorStop(0, rgb(liquidBase, liquidDeep, density * 0.58));
-      grad.addColorStop(1, rgb(liquidBase, liquidDeep, Math.min(0.88, density * 0.82 + 0.08)));
-      ctx.globalAlpha = 0.79;
-      ctx.fillStyle = grad;
-      ctx.fillRect(cx - width, liquidTopMid, width * 2, Math.max(0, liquidBottomMid - liquidTopMid));
+      // Plano de líquido frontal visible dentro del vidrio, con sombreado de profundidad.
+      const liquidLeftTop = project(-radius * 0.91, liquidY, 0);
+      const liquidRightTop = project(radius * 0.91, liquidY, 0);
+      const liquidLeftBottom = project(-radius * 0.91, bottomY + 0.08, 0);
+      const liquidRightBottom = project(radius * 0.91, bottomY + 0.08, 0);
+      const liquidGrad = ctx.createLinearGradient(0, liquidLeftTop.y, 0, liquidLeftBottom.y);
+      liquidGrad.addColorStop(0, isChl ? "rgba(143, 216, 70, 0.50)" : "rgba(68, 205, 221, 0.50)");
+      liquidGrad.addColorStop(1, isChl ? "rgba(35, 126, 43, 0.76)" : "rgba(12, 112, 147, 0.76)");
       ctx.globalAlpha = 1;
-      // Haz de luz PAR lateral.
-      const light = project(-radius * 1.7, -0.8, 0);
-      const lightEnd = project(-radius * 0.7, -0.8, 0);
-      const beam = ctx.createLinearGradient(light.x, 0, lightEnd.x, 0);
-      beam.addColorStop(0, `rgba(255, 211, 111, ${0.10 + state.irradiance / 900})`);
-      beam.addColorStop(1, "rgba(255, 211, 111, 0)");
-      ctx.fillStyle = beam;
-      ctx.fillRect(Math.min(light.x, lightEnd.x), liquidTopMid, Math.abs(lightEnd.x - light.x), liquidBottomMid - liquidTopMid);
-      ctx.restore();
+      fillPath([liquidLeftTop, liquidRightTop, liquidRightBottom, liquidLeftBottom], liquidGrad);
+      strokePath([liquidLeftTop, liquidRightTop], isChl ? "rgba(216, 255, 148, .90)" : "rgba(180, 255, 255, .90)", 2.0);
+
+      // Haz PAR suave que cae dentro del volumen de cultivo.
+      const lightTop = project(-radius * 0.75, liquidY - 0.06, radius * 0.06);
+      const lightMid = project(-radius * 0.25, -0.9, radius * 0.04);
+      const lightBottom = project(radius * 0.05, bottomY + 0.2, 0);
+      const lightGrad = ctx.createLinearGradient(lightTop.x, lightTop.y, lightMid.x, lightMid.y);
+      lightGrad.addColorStop(0, `rgba(255, 226, 133, ${0.30 + state.irradiance / 1800})`);
+      lightGrad.addColorStop(1, "rgba(255, 226, 133, 0.01)");
+      fillPath([lightTop, lightMid, lightBottom], lightGrad);
 
       // Microalgas y burbujas se proyectan en perspectiva y se ordenan por profundidad.
       const activeBubbles = Math.round(8 + clamp(state.vvm / 0.75, 0, 1) * 22);
@@ -225,10 +220,10 @@ window.PBRReactor3D = (() => {
       ctx.fillStyle = isChl ? "rgba(190, 232, 132, .35)" : "rgba(163, 241, 243, .32)";
       ctx.fill();
       strokePath(meniscus, "rgba(228, 255, 246, .72)", 1.2);
-      strokePath([leftTop, leftBottom], "rgba(203, 240, 243, .72)", 2.1);
-      strokePath([rightTop, rightBottom], "rgba(172, 218, 223, .40)", 1.4);
-      strokePath(topEllipse, "rgba(222, 250, 252, .78)", 1.6);
-      strokePath(bottomEllipse, "rgba(180, 224, 228, .48)", 1.0);
+      strokePath([leftTop, leftBottom], "rgba(220, 250, 252, .92)", 2.6);
+      strokePath([rightTop, rightBottom], "rgba(181, 230, 235, .62)", 1.8);
+      strokePath(topEllipse, "rgba(235, 255, 255, .94)", 2.0);
+      strokePath(bottomEllipse, "rgba(193, 235, 239, .72)", 1.4);
       const shineTop = project(-radius * 0.72, topY - 0.02, radius * 0.63);
       const shineBottom = project(-radius * 0.72, bottomY + 0.14, radius * 0.63);
       strokePath([shineTop, shineBottom], "rgba(245, 255, 255, .42)", Math.max(2, width * 0.012));
@@ -244,14 +239,13 @@ window.PBRReactor3D = (() => {
       ctx.fillStyle = "rgba(226, 241, 241, .76)";
       ctx.font = `${Math.max(10, width * 0.035)}px Inter, sans-serif`;
       ctx.textAlign = "center";
-      ctx.fillText("Aire + CO₂", cx, Math.min(height - 12, project(0, bottomY - 0.18, 0).y));
       rafId = requestAnimationFrame(draw);
     }
 
     function resize() {
       const rect = container.getBoundingClientRect();
       width = Math.max(180, rect.width);
-      height = Math.max(280, Math.min(410, width * 1.20));
+      height = Math.max(240, Math.min(400, width * 0.82));
       dpr = Math.min(2, window.devicePixelRatio || 1);
       canvas.width = Math.round(width * dpr);
       canvas.height = Math.round(height * dpr);
@@ -285,7 +279,7 @@ window.PBRReactor3D = (() => {
     };
     const onZoomIn = () => setZoom(zoom * 1.2);
     const onZoomOut = () => setZoom(zoom / 1.2);
-    const onReset = () => { yaw = -0.42; pitch = -0.12; zoom = 1; };
+      const onReset = () => { yaw = -0.52; pitch = -0.16; zoom = 1.08; };
     canvas.addEventListener("pointerdown", onPointerDown);
     canvas.addEventListener("pointermove", onPointerMove);
     canvas.addEventListener("pointerup", onPointerUp);
@@ -301,6 +295,7 @@ window.PBRReactor3D = (() => {
 
     return {
       update(nextState) { Object.assign(state, nextState); },
+      resize,
       destroy() {
         destroyed = true;
         if (rafId !== null) cancelAnimationFrame(rafId);

@@ -27,6 +27,7 @@
   let simChl = null;
   let simArt = null;
   let mainReactor = null;
+  let expandedReactor = null;
   let heroReactor = null;
   let microscope = null;
   let lastPlayTs = performance.now();
@@ -86,6 +87,7 @@
     if (state.timeIdx > maxIdx) state.timeIdx = maxIdx;
     $("slider-time").max = String(maxIdx);
     $("slider-time").value = String(state.timeIdx);
+    if ($("expanded-time")) $("expanded-time").max = String(maxIdx);
 
     syncControlReadouts();
     window.PBRCharts.renderRealtimeCurves(simChl, simArt, state.timeIdx);
@@ -138,7 +140,7 @@
     $("telem-ug").innerHTML = `${ugCmS.toFixed(2)} <small class="telem-unit">cm/s</small>`;
 
     if (mainReactor) {
-      mainReactor.update({
+      const reactorState = {
         speciesKey: state.activeSpecies,
         biomass: curX,
         vvm: state.vvm,
@@ -148,8 +150,18 @@
         pressureAtm: state.pressureAtm,
         fT: c.fT,
         fpH: c.fpH,
-      });
+      };
+      mainReactor.update(reactorState);
+      if (expandedReactor) expandedReactor.update(reactorState);
     }
+    const expandedSpecies = $("expanded-species");
+    if (expandedSpecies) expandedSpecies.textContent = getActiveSim().species.name;
+    if ($("expanded-x")) $("expanded-x").textContent = `${curX.toFixed(3)} g/L`;
+    if ($("expanded-ct")) $("expanded-ct").textContent = `${curCT.toFixed(3)} mmol/L`;
+    if ($("expanded-mu")) $("expanded-mu").textContent = `${curMu.toFixed(4)} h⁻¹`;
+    if ($("expanded-vvm")) $("expanded-vvm").textContent = `${state.vvm.toFixed(2)} vvm`;
+    if ($("expanded-time")) $("expanded-time").value = String(state.timeIdx);
+    if ($("expanded-time-readout")) $("expanded-time-readout").textContent = `Día ${curDay.toFixed(2)} / ${state.durationDays.toFixed(2)}`;
     if (microscope) {
       microscope.update({
         speciesKey: state.activeSpecies,
@@ -455,6 +467,25 @@
     $("btn-play").addEventListener("click", () => {
       state.playing = !state.playing;
       $("btn-play").textContent = state.playing ? "Pausar" : "Reproducir";
+      if ($("expanded-play")) $("expanded-play").textContent = $("btn-play").textContent;
+    });
+
+    const simulationModal = $("simulation-modal");
+    $("btn-open-expanded").addEventListener("click", () => {
+      simulationModal.showModal();
+      $("expanded-play").textContent = state.playing ? "Pausar" : "Reproducir";
+      if (expandedReactor && expandedReactor.resize) expandedReactor.resize();
+      window.PBRCharts.renderRealtimeCurves(simChl, simArt, state.timeIdx);
+      requestAnimationFrame(() => window.PBRCharts.resizeCharts());
+    });
+    $("btn-close-expanded").addEventListener("click", () => simulationModal.close());
+    simulationModal.addEventListener("click", (event) => {
+      if (event.target === simulationModal) simulationModal.close();
+    });
+    $("expanded-play").addEventListener("click", () => $("btn-play").click());
+    $("expanded-time").addEventListener("input", (event) => {
+      $("slider-time").value = event.target.value;
+      $("slider-time").dispatchEvent(new Event("input", { bubbles: true }));
     });
 
     $("btn-reset-time").addEventListener("click", () => {
@@ -466,6 +497,7 @@
     $("slider-time").addEventListener("input", (e) => {
       state.playing = false;
       $("btn-play").textContent = "Reproducir";
+      if ($("expanded-play")) $("expanded-play").textContent = "Reproducir";
       state.timeIdx = parseInt(e.target.value, 10);
       updateFrameVisuals();
     });
@@ -524,6 +556,7 @@
     }
 
     mainReactor = window.PBRReactor3D.createReactor($("reactor-main-stage"));
+    expandedReactor = window.PBRReactor3D.createReactor($("reactor-expanded-stage"));
     heroReactor = window.PBRReactorSVG.createReactor($("hero-reactor-stage"), { compact: true });
     heroReactor.update({ speciesKey: "arthrospira", biomass: 0.45, vvm: 0.30, irradiance: 160 });
     if ($("microscope-stage") && window.PBRMicroscope) {
@@ -589,6 +622,7 @@
       resizeTimer = null;
     }
     if (mainReactor && mainReactor.destroy) mainReactor.destroy();
+    if (expandedReactor && expandedReactor.destroy) expandedReactor.destroy();
     if (heroReactor && heroReactor.destroy) heroReactor.destroy();
     if (microscope && microscope.destroy) microscope.destroy();
     if (window.PBRCharts && window.PBRCharts.destroy) window.PBRCharts.destroy();

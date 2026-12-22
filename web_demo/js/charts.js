@@ -61,6 +61,9 @@ window.PBRCharts = (() => {
     container.innerHTML = "";
     const pal = themePalette();
     const width = Math.max(180, container.clientWidth || 300);
+    const height = container.closest(".expanded-chart-card")
+      ? Math.max(120, container.clientHeight || 180)
+      : 195;
 
     if (!syncGroup && uPlot.sync) {
       syncGroup = uPlot.sync("pbr-sim-sync");
@@ -68,7 +71,7 @@ window.PBRCharts = (() => {
 
     const opts = {
       width,
-      height: 195,
+      height,
       padding: [10, 12, 0, 0],
       plugins: [makeCursorLinePlugin()],
       cursor: {
@@ -172,10 +175,18 @@ window.PBRCharts = (() => {
       { label: `${labelPrefix} Arthrospira`, stroke: pal.art, width: 2.2, dash: [6, 4] },
     ];
 
-    buildUPlot("chart-biomass", "g/L", dualSeries("X"), [t, simChl.series.X, simArt.series.X]);
-    buildUPlot("chart-ct", "mmol/L", dualSeries("Cₜ"), [t, simChl.series.CT_mmol, simArt.series.CT_mmol]);
-    buildUPlot("chart-matm", "mmol/L", dualSeries("Mₐₜₘ"), [t, simChl.series.Matm_mmol, simArt.series.Matm_mmol]);
-    buildUPlot("chart-mu", "h⁻¹", dualSeries("μ"), [t, simChl.series.mu, simArt.series.mu]);
+    const graphDefs = [
+      ["biomass", "g/L", dualSeries("X"), [t, simChl.series.X, simArt.series.X]],
+      ["ct", "mmol/L", dualSeries("Cₜ"), [t, simChl.series.CT_mmol, simArt.series.CT_mmol]],
+      ["matm", "mmol/L", dualSeries("Mₐₜₘ"), [t, simChl.series.Matm_mmol, simArt.series.Matm_mmol]],
+      ["mu", "h⁻¹", dualSeries("μ"), [t, simChl.series.mu, simArt.series.mu]],
+    ];
+    for (const [key, yLabel, series, data] of graphDefs) {
+      buildUPlot(`chart-${key}`, yLabel, series, data);
+      if (document.getElementById("simulation-modal")?.open) {
+        buildUPlot(`expanded-chart-${key}`, yLabel, series, data);
+      }
+    }
   }
 
   function resizeCharts() {
@@ -183,7 +194,10 @@ window.PBRCharts = (() => {
       const container = document.getElementById(containerId);
       if (container && inst && inst.setSize) {
         const width = Math.max(180, container.clientWidth || 300);
-        inst.setSize({ width, height: 195 });
+        const height = container.closest(".expanded-chart-card")
+          ? Math.max(120, container.clientHeight || 180)
+          : 195;
+        inst.setSize({ width, height });
       }
     }
   }
