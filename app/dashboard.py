@@ -121,7 +121,7 @@ with st.sidebar:
     st.header("Parametros de Operacion")
     location = st.radio(
         "Presion atmosferica",
-        ["Nivel del mar (1.00 atm)", "Juliaca — 3,824 m s. n. m. (0.64 atm)"],
+        ["Juliaca — 3,826 m s. n. m. (0.62 atm)", "Nivel del mar (1.00 atm)"],
     )
     pressure_atm = PRESSURE_SEA_LEVEL_ATM if "1.00" in location else PRESSURE_JULIACA_ATM
 
@@ -134,7 +134,7 @@ with st.sidebar:
     st.subheader("Variables compartidas")
     irradiance = st.slider("Intensidad luminica I (umol/m2·s)", 50, 250, 120, 5)
     vvm = st.slider("Aireacion (vvm)", 0.10, 0.50, 0.20, 0.02)
-    co2_ppm = st.slider("CO2 en aire de entrada (ppm)", 420, 2000, 420, 20)
+    co2_ppm = st.slider("CO2 en aire de entrada (ppm)", 420, 2000, 425, 5)
     duration_days = st.slider("Duracion del cultivo (dias)", 1, 14, 5, 1)
 
     st.subheader("Temperatura y pH por especie")
@@ -263,7 +263,7 @@ with tab_esc:
     df_esc = load_csv_if_exists(str(esc_path))
     fig1_path = OUTPUTS_FIGURES / "fig1_dinamica_comparativa.png"
     if fig1_path.exists():
-        st.image(str(fig1_path), caption="Dinamica comparativa de los escenarios base, normalizado y Juliaca (0.64 atm)")
+        st.image(str(fig1_path), caption="Dinamica comparativa de los escenarios base, normalizado y Juliaca (0.62 atm)")
     if df_esc is not None:
         st.dataframe(df_esc, width="stretch")
         st.download_button(

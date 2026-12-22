@@ -1,0 +1,24 @@
+{
+  "name": "Fotobiorreactor de Columna de Burbujeo — UNAJ 2026",
+  "short_name": "PBR-CO₂ UNAJ",
+  "description": "Simulador bio-computacional de captura de CO2 en fotobiorreactor de columna de burbujeo (Chlorella vulgaris vs. Arthrospira platensis) — Universidad Nacional de Juliaca.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#0b1115",
+  "theme_color": "#10b981",
+  "lang": "es",
+  "icons": [
+    {
+      "src": "assets/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

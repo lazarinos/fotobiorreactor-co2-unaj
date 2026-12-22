@@ -736,8 +736,11 @@
     }
 
     mountReactorViews();
-    heroReactor = window.PBRReactorSVG.createReactor($("hero-reactor-stage"), { compact: true });
-    heroReactor.update({ speciesKey: "arthrospira", biomass: 0.45, vvm: 0.30, irradiance: 160 });
+    const heroStage = $("hero-reactor-stage");
+    if (heroStage && window.PBRReactorSVG) {
+      heroReactor = window.PBRReactorSVG.createReactor(heroStage, { compact: true });
+      heroReactor.update({ speciesKey: "arthrospira", biomass: 0.45, vvm: 0.30, irradiance: 160 });
+    }
     if ($("microscope-stage") && window.PBRMicroscope) {
       microscope = window.PBRMicroscope.createMicroscope($("microscope-stage"));
     }
