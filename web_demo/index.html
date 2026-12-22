@@ -33,13 +33,14 @@
         <span>UNAJ · Operaciones Unitarias · PBR-CO₂</span>
       </a>
       <nav class="nav-links" aria-label="Secciones principales">
-        <a href="#simulador">Simulador</a>
+        <a href="#simulador" class="nav-active">Simulador</a>
         <a href="#modelo">Modelo</a>
         <a href="#comparacion">Comparación</a>
         <a href="#sensibilidad">Sobol</a>
         <a href="#optimizacion">Optimización</a>
-        <a href="#validacion">Validación</a>
-        <a href="#limitaciones">Limitaciones</a>
+        <a href="#validacion">Verificación</a>
+        <a href="estudios.html">Estudios</a>
+        <a href="bitacora.html">Bitácora</a>
       </nav>
       <div class="topbar-actions">
         <span class="status-pill">Datos simulados con parámetros no calibrados</span>
@@ -112,27 +113,66 @@
       </div>
 
       <div class="sim-layout">
-        <!-- Panel izquierdo: sliders -->
+        <!-- Panel izquierdo: sliders + entrada numérica directa -->
         <aside class="card controls-panel" aria-label="Controles del fotobiorreactor">
           <div class="control-group">
-            <div class="control-head"><label for="slider-t">Temperatura (T)</label><span id="val-t" class="control-val">26.0 °C</span></div>
+            <div class="control-head">
+              <label for="num-days">Duración del cultivo</label>
+              <span class="control-num-wrap">
+                <input id="num-days" class="control-num" type="number" min="1" max="60" step="1" value="5" aria-label="Duración en días" />
+                <span class="control-unit">días</span>
+              </span>
+            </div>
+            <input id="slider-days" type="range" min="1" max="30" step="1" value="5" aria-label="Deslizador de duración en días" />
+          </div>
+          <div class="control-group">
+            <div class="control-head">
+              <label for="num-t">Temperatura (T)</label>
+              <span class="control-num-wrap">
+                <input id="num-t" class="control-num" type="number" min="15" max="42" step="0.5" value="26.0" aria-label="Temperatura en grados Celsius" />
+                <span class="control-unit">°C</span>
+              </span>
+            </div>
             <input id="slider-t" type="range" min="20" max="35" step="0.5" value="26" />
           </div>
           <div class="control-group">
-            <div class="control-head"><label for="slider-ph">pH del medio</label><span id="val-ph" class="control-val">7.50</span></div>
+            <div class="control-head">
+              <label for="num-ph">pH del medio</label>
+              <span class="control-num-wrap">
+                <input id="num-ph" class="control-num" type="number" min="5.5" max="11.0" step="0.05" value="7.50" aria-label="pH del medio" />
+              </span>
+            </div>
             <input id="slider-ph" type="range" min="6.5" max="8.5" step="0.05" value="7.5" />
           </div>
           <div class="control-group">
-            <div class="control-head"><label for="slider-i">Irradiancia (I)</label><span id="val-i" class="control-val">120 µmol/(m²·s)</span></div>
+            <div class="control-head">
+              <label for="num-i">Irradiancia (I)</label>
+              <span class="control-num-wrap">
+                <input id="num-i" class="control-num" type="number" min="10" max="600" step="5" value="120" aria-label="Irradiancia en micromoles por metro cuadrado y segundo" />
+                <span class="control-unit">µmol</span>
+              </span>
+            </div>
             <input id="slider-i" type="range" min="50" max="250" step="5" value="120" />
           </div>
           <div class="control-group">
-            <div class="control-head"><label for="slider-vvm">Aireación (vvm)</label><span id="val-vvm" class="control-val">0.20 vvm</span></div>
+            <div class="control-head">
+              <label for="num-vvm">Aireación (vvm)</label>
+              <span class="control-num-wrap">
+                <input id="num-vvm" class="control-num" type="number" min="0.05" max="3.00" step="0.05" value="0.20" aria-label="Aireación en vvm" />
+                <span class="control-unit">vvm</span>
+              </span>
+            </div>
             <input id="slider-vvm" type="range" min="0.10" max="1.50" step="0.05" value="0.20" />
-            <span class="control-hint">0.20 vvm equivale a U<sub>g</sub> = 0.27 cm/s</span>
+            <span id="hint-ug" class="control-hint">0.20 vvm equivale a U<sub>g</sub> = 0.27 cm/s</span>
           </div>
           <div class="control-group">
-            <div class="control-head"><label for="slider-kla">Transferencia (k<sub>L</sub>a)</label><span id="val-kla" class="control-val">32.1 h⁻¹</span></div>
+            <div class="control-head">
+              <label for="num-kla">Transferencia (k<sub>L</sub>a)</label>
+              <span class="control-num-wrap">
+                <input id="num-kla" class="control-num" type="number" min="0.5" max="120" step="0.5" value="32.1" disabled aria-label="Coeficiente kLa" />
+                <span class="control-unit">h⁻¹</span>
+              </span>
+            </div>
             <input id="slider-kla" type="range" min="2" max="72" step="0.5" value="32.1" disabled />
             <div class="toggle-row">
               <label for="chk-auto-kla">Acoplar k<sub>L</sub>a a vvm</label>
@@ -140,16 +180,34 @@
             </div>
           </div>
           <div class="control-group">
-            <div class="control-head"><label for="slider-co2">CO<sub>2</sub> en gas de entrada</label><span id="val-co2" class="control-val">425 ppm</span></div>
+            <div class="control-head">
+              <label for="num-co2">CO<sub>2</sub> en gas de entrada</label>
+              <span class="control-num-wrap">
+                <input id="num-co2" class="control-num" type="number" min="200" max="50000" step="25" value="425" aria-label="CO2 en ppm" />
+                <span class="control-unit">ppm</span>
+              </span>
+            </div>
             <input id="slider-co2" type="range" min="350" max="2000" step="25" value="425" />
           </div>
           <div class="control-group">
-            <div class="control-head"><label for="slider-patm">Presión atmosférica</label><span id="val-patm" class="control-val">0.62 atm</span></div>
+            <div class="control-head">
+              <label for="num-patm">Presión atmosférica</label>
+              <span class="control-num-wrap">
+                <input id="num-patm" class="control-num" type="number" min="0.50" max="1.20" step="0.01" value="0.62" aria-label="Presión atmosférica en atmósferas" />
+                <span class="control-unit">atm</span>
+              </span>
+            </div>
             <input id="slider-patm" type="range" min="0.55" max="1.05" step="0.01" value="0.62" />
             <span class="control-hint">Juliaca (3 826 m) ≈ 0.62 atm</span>
           </div>
           <div class="control-group">
-            <div class="control-head"><label for="slider-ct0">Carbono inicial (C<sub>T0</sub>)</label><span id="val-ct0" class="control-val">0.20 mmol/L</span></div>
+            <div class="control-head">
+              <label for="num-ct0">Carbono inicial (C<sub>T0</sub>)</label>
+              <span class="control-num-wrap">
+                <input id="num-ct0" class="control-num" type="number" min="0.05" max="200" step="0.10" value="0.20" aria-label="Carbono inicial en mmol por litro" />
+                <span class="control-unit">mmol/L</span>
+              </span>
+            </div>
             <input id="slider-ct0" type="range" min="0.10" max="5.00" step="0.10" value="0.20" />
           </div>
         </aside>
@@ -474,9 +532,36 @@
         </div>
       </div>
 
-      <div class="card">
+      <div class="card" style="margin-bottom: 1.25rem;">
         <h3 class="card-title">Los perfiles de biomasa de ambos integradores se superponen a lo largo de los 5 días</h3>
         <div id="plot-validation" class="plotly-box"></div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Verificación multi-temperatura / presión</th>
+              <th>T (°C)</th>
+              <th>pH</th>
+              <th>Días</th>
+              <th>Presión (atm)</th>
+              <th>Error rel. X<sub>f</sub> (%)</th>
+              <th>Error rel. C<sub>Tf</sub> (%)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><em>Chlorella vulgaris</em> (frío sub-óptimo)</td><td class="mono">22.0</td><td class="mono">7.50</td><td class="mono">5</td><td class="mono">0.62</td><td class="mono val-chl">0.00001 %</td><td class="mono val-chl">0.00000 %</td></tr>
+            <tr><td><em>Chlorella vulgaris</em> (óptimo, horizonte largo)</td><td class="mono">26.0</td><td class="mono">7.50</td><td class="mono">10</td><td class="mono">0.62</td><td class="mono val-chl">0.00001 %</td><td class="mono val-chl">0.00000 %</td></tr>
+            <tr><td><em>Chlorella vulgaris</em> (calor + pH bajo)</td><td class="mono">30.0</td><td class="mono">7.00</td><td class="mono">5</td><td class="mono">0.62</td><td class="mono val-chl">0.00000 %</td><td class="mono val-chl">0.00000 %</td></tr>
+            <tr><td><em>Arthrospira platensis</em> (frío sub-óptimo)</td><td class="mono">25.0</td><td class="mono">9.50</td><td class="mono">5</td><td class="mono">0.62</td><td class="mono val-art">0.00001 %</td><td class="mono val-art">0.00002 %</td></tr>
+            <tr><td><em>Arthrospira platensis</em> (óptimo, 15 días)</td><td class="mono">30.0</td><td class="mono">9.50</td><td class="mono">15</td><td class="mono">0.62</td><td class="mono val-art">0.00000 %</td><td class="mono val-art">0.00000 %</td></tr>
+            <tr><td><em>Arthrospira platensis</em> (calor + 1000 ppm)</td><td class="mono">34.0</td><td class="mono">9.00</td><td class="mono">5</td><td class="mono">1.00</td><td class="mono val-art">0.00005 %</td><td class="mono val-art">0.00000 %</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="note-box">
+        <strong>Nota de coherencia entre versiones:</strong> Ambos motores (<code>src/pbr_sim/</code> en Python y <code>web_demo/js/model.js</code> en JavaScript) comparten los mismos parámetros unificados: <code>σ<sub>T</sub> = 3.3 °C</code> (<em>Chlorella</em>, Pavlov et al. 2025), <code>P = 0.62 atm</code> (estación SPJL Juliaca, 3 826 m s. n. m.), <code>CO₂ = 425 ppm</code> (NOAA 2025) y <code>d(ln H)/d(1/T) = 2300 K</code> (Burkholder et al., 2019). El historial completo se documenta en <a href="bitacora.html">Bitácora y Metodología</a>.
       </div>
     </div>
   </section>

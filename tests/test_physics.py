@@ -38,7 +38,7 @@ def test_juliaca_pressure_reduces_equilibrium_co2() -> None:
     c_sea = co2_equilibrium_conc(420e-6, 25.0, PRESSURE_SEA_LEVEL_ATM)
     c_jul = co2_equilibrium_conc(420e-6, 25.0, PRESSURE_JULIACA_ATM)
     assert c_jul < c_sea
-    assert math.isclose(c_jul / c_sea, 0.64, abs_tol=1e-4)
+    assert math.isclose(c_jul / c_sea, 0.62, abs_tol=1e-4)
 
 
 def test_carbonate_fractions_sum_to_one() -> None:

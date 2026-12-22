@@ -33,10 +33,11 @@ def carbonate_fractions(pH: float, temperature_C: float = 25.0) -> tuple[float, 
 def henry_co2_mol_per_L_atm(temperature_C: float) -> float:
     """Constante de Henry Hcp(T) para CO2 en agua [mol / (L * atm)].
 
-    A 25 °C devuelve exactamente 0.034 mol/(L*atm), usando correccion de van 't Hoff.
+    A 25 C devuelve 0.034 mol/(L*atm), con dependencia termica d(ln H)/d(1/T) = 2300 K
+    (Burkholder et al., 2019; compilacion de Sander/NIST).
     """
     T_K = temperature_C + 273.15
-    return 0.034 * math.exp(2400.0 * (1.0 / T_K - 1.0 / 298.15))
+    return 0.034 * math.exp(2300.0 * (1.0 / T_K - 1.0 / 298.15))
 
 
 def co2_equilibrium_conc(

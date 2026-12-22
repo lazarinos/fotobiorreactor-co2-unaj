@@ -7,7 +7,8 @@ from dataclasses import dataclass
 from typing import Optional
 
 PRESSURE_SEA_LEVEL_ATM: float = 1.00
-PRESSURE_JULIACA_ATM: float = 0.64  # ~3,824 m s. n. m. (UNAJ, Juliaca, Peru)
+PRESSURE_JULIACA_ATM: float = 0.62  # 3,826 m s. n. m. (estacion SPJL, Juliaca, Peru)
+DEFAULT_CO2_PPM: float = 425.0  # Media global NOAA 2025 (425.62 +/- 0.05 ppm)
 MOLAR_MASS_C: float = 12.011  # g/mol
 MOLAR_MASS_CO2: float = 44.010  # g/mol
 GAS_CONSTANT_L_ATM: float = 0.082057  # L*atm/(mol*K)
@@ -76,8 +77,8 @@ class OperatingConditions:
     pH: float
     vvm: float  # L_aire / (L_liquido * min)
     kLa_h: Optional[float] = None  # h^-1 (si es None, se calcula desde vvm)
-    co2_ppm: float = 420.0
-    pressure_atm: float = PRESSURE_SEA_LEVEL_ATM
+    co2_ppm: float = DEFAULT_CO2_PPM
+    pressure_atm: float = PRESSURE_JULIACA_ATM
     duration_days: float = 5.0
     CT0_override: Optional[float] = None  # permite forzar escenario normalizado
 
@@ -103,7 +104,7 @@ def get_chlorella_params() -> SpeciesParams:
         K_I=120.0,
         K_C=0.00020,
         T_opt=26.0,
-        sigma_T=8.0,
+        sigma_T=3.3,  # Pavlov (2025), R^2 = 0.92
         pH_opt=7.5,
         sigma_pH=1.2,
         f_C=0.50,
@@ -134,8 +135,9 @@ def get_arthrospira_params() -> SpeciesParams:
 
 def get_default_conditions(
     species: SpeciesParams,
-    pressure_atm: float = PRESSURE_SEA_LEVEL_ATM,
+    pressure_atm: float = PRESSURE_JULIACA_ATM,
     CT0_override: Optional[float] = None,
+    co2_ppm: float = DEFAULT_CO2_PPM,
 ) -> OperatingConditions:
     return OperatingConditions(
         temperature_C=species.T_opt,
@@ -143,7 +145,7 @@ def get_default_conditions(
         pH=species.pH_opt,
         vvm=0.20,
         kLa_h=None,
-        co2_ppm=420.0,
+        co2_ppm=co2_ppm,
         pressure_atm=pressure_atm,
         duration_days=5.0,
         CT0_override=CT0_override,

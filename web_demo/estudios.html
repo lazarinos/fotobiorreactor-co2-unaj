@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Estudios de Referencia e Importación — Fotobiorreactor UNAJ 2026</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script defer src="https://cdn.jsdelivr.net/npm/plotly.js-dist-min@2.35.2/plotly.min.js"></script>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a href="index.html#portada" class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span>UNAJ · Operaciones Unitarias · PBR-CO₂</span>
+      </a>
+      <nav class="nav-links" aria-label="Páginas del aplicativo">
+        <a href="index.html#simulador">Simulador</a>
+        <a href="index.html#modelo">Modelo</a>
+        <a href="index.html#validacion">Verificación</a>
+        <a href="estudios.html" class="nav-active">Estudios</a>
+        <a href="bitacora.html">Bitácora</a>
+      </nav>
+      <div class="topbar-actions">
+        <span class="status-pill">Datos simulados con parámetros no calibrados</span>
+        <button id="btn-theme" class="btn" type="button">Tema claro</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section>
+      <div class="container">
+        <div class="section-header">
+          <div class="section-kicker">Base bibliográfica comparativa</div>
+          <h1 class="section-title" style="font-size: clamp(1.5rem, 2.4vw, 2.05rem);">Estudios de referencia sobre fotobiorreactores de columna de burbujeo</h1>
+          <p class="section-lead">
+            Síntesis de los parámetros reportados en la bibliografía del proyecto. Las celdas marcadas como <em>No reportado en resumen</em> indican valores que deben extraerse directamente del artículo original antes de calibrar. No se muestran curvas inventadas.
+          </p>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Estudio</th>
+                <th>Especie</th>
+                <th>Reactor / Escala</th>
+                <th>T (°C) / pH</th>
+                <th>Aireación / CO₂</th>
+                <th>Parámetro clave citado</th>
+                <th>Estado en app</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Al Ketife et al. (2016)</strong><br /><span class="control-hint">Chem. Eng. Sci., 153</span></td>
+                <td><em>Chlorella vulgaris</em></td>
+                <td>Fotobiorreactor tubular / burbujeo</td>
+                <td class="mono">25–26 °C / neutro</td>
+                <td class="mono">Aire / enriquecido</td>
+                <td>Fracción de carbono f<sub>C</sub> ≈ 0.50; referencia de μ<sub>max</sub></td>
+                <td><span class="badge badge-bib">bibliográfico</span></td>
+              </tr>
+              <tr>
+                <td><strong>Barahoei et al. (2020)</strong><br /><span class="control-hint">J. CO₂ Util., 37</span></td>
+                <td><em>Chlorella vulgaris</em></td>
+                <td>Columna de burbujeo</td>
+                <td class="mono">Ambiental / neutro</td>
+                <td class="mono">Efecto tamaño burbuja</td>
+                <td>Influencia del tamaño de burbuja sobre k<sub>L</sub>a y remoción</td>
+                <td><span class="badge badge-sup">conceptual</span></td>
+              </tr>
+              <tr>
+                <td><strong>Chang et al. (2016)</strong><br /><span class="control-hint">Bioresour. Technol., 206</span></td>
+                <td><em>Chlorella vulgaris</em></td>
+                <td>Cultivo acoplado luz–DIC</td>
+                <td class="mono">No reportado en resumen</td>
+                <td class="mono">DIC variable</td>
+                <td>Acoplamiento cinético irradiancia × carbono disuelto</td>
+                <td><span class="badge badge-cal">digitalizar</span></td>
+              </tr>
+              <tr>
+                <td><strong>García &amp; Mejía (2021)</strong><br /><span class="control-hint">Int. J. Technol., 12(2)</span></td>
+                <td><em>Arthrospira platensis</em></td>
+                <td>Columna de burbujeo</td>
+                <td class="mono">Alcalino</td>
+                <td class="mono">Suministro de CO₂</td>
+                <td>Modelamiento de crecimiento y ficocianina</td>
+                <td><span class="badge badge-cal">digitalizar</span></td>
+              </tr>
+              <tr>
+                <td><strong>Pavlov et al. (2025)</strong><br /><span class="control-hint">Referencia en proyecto</span></td>
+                <td><em>Chlorella vulgaris</em></td>
+                <td>Columna de burbujeo (aire)</td>
+                <td class="mono">T<sub>opt</sub> = 26 °C</td>
+                <td class="mono">0.25–2.0 vvm · aire</td>
+                <td>σ<sub>T</sub> = 3.3 °C (R² = 0.92); óptimo 1.0–2.0 vvm</td>
+                <td><span class="badge badge-bib">bibliográfico</span></td>
+              </tr>
+              <tr>
+                <td><strong>Sánchez Luna et al. (2007)</strong><br /><span class="control-hint">Fed-batch</span></td>
+                <td><em>Arthrospira platensis</em></td>
+                <td>Biorreactor fed-batch</td>
+                <td class="mono">29 °C / pH 9.5</td>
+                <td class="mono">Control alcalino</td>
+                <td>Condiciones fisiológicas de referencia para espirulina</td>
+                <td><span class="badge badge-bib">bibliográfico</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="container">
+        <div class="section-header">
+          <div class="section-kicker">Contraste externo · Anexo 15.3</div>
+          <h2 class="section-title">Importar datos experimentales de otro estudio (CSV o JSON)</h2>
+          <p class="section-lead">
+            Cargue una serie temporal digitalizada de la literatura o de laboratorio propio para superponerla contra la simulación RK4 actual y calcular automáticamente los errores (RMSE, MAE, MAPE y R²). El procesamiento ocurre 100 % en su navegador.
+          </p>
+        </div>
+
+        <div class="two-col" style="margin-bottom: 1.25rem;">
+          <div class="card">
+            <h3 class="card-title">1. Cargar archivo o pegar datos</h3>
+            <p class="card-subtitle">Columnas esperadas: <code>tiempo_dias,X_g_L</code> (opcional: <code>CT_mmol_L</code>)</p>
+            <div id="dropzone" class="dropzone">
+              <div class="toolbar-group">
+                <input id="file-input" type="file" accept=".csv,.json,.txt" aria-label="Seleccionar archivo CSV o JSON" />
+                <button id="btn-download-template" class="btn" type="button">Descargar plantilla CSV</button>
+                <button id="btn-load-example" class="btn" type="button">Cargar formato de ejemplo</button>
+              </div>
+              <textarea id="csv-paste" class="csv-textarea" placeholder="tiempo_dias,X_g_L&#10;0,0.10&#10;1,0.13&#10;2,0.17&#10;3,0.22&#10;4,0.28&#10;5,0.34"></textarea>
+              <div class="toolbar-group">
+                <button id="btn-parse-compare" class="btn btn-primary" type="button">Graficar y calcular errores</button>
+                <span id="import-status" class="control-hint"></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3 class="card-title">2. Condiciones del estudio importado</h3>
+            <p class="card-subtitle">Ajuste los parámetros para simular el mismo escenario experimental.</p>
+            <div class="mini-form-grid">
+              <label class="mini-field">Especie
+                <select id="imp-species">
+                  <option value="chlorella">Chlorella vulgaris</option>
+                  <option value="arthrospira">Arthrospira platensis</option>
+                </select>
+              </label>
+              <label class="mini-field">T (°C)
+                <input id="imp-t" type="number" step="0.5" value="26.0" />
+              </label>
+              <label class="mini-field">pH
+                <input id="imp-ph" type="number" step="0.1" value="7.5" />
+              </label>
+              <label class="mini-field">I (µmol/m²·s)
+                <input id="imp-i" type="number" step="5" value="120" />
+              </label>
+              <label class="mini-field">Aireación (vvm)
+                <input id="imp-vvm" type="number" step="0.05" value="0.20" />
+              </label>
+              <label class="mini-field">CO₂ (ppm)
+                <input id="imp-co2" type="number" step="25" value="425" />
+              </label>
+              <label class="mini-field">Presión (atm)
+                <input id="imp-patm" type="number" step="0.01" value="0.62" />
+              </label>
+              <label class="mini-field">X₀ (g/L)
+                <input id="imp-x0" type="number" step="0.01" value="0.10" />
+              </label>
+              <label class="mini-field">C<sub>T0</sub> (mmol/L)
+                <input id="imp-ct0" type="number" step="0.1" value="0.20" />
+              </label>
+            </div>
+            <div class="kpi-grid" style="margin-top: 0.5rem;">
+              <div class="kpi-card">
+                <div class="kpi-label">RMSE (biomasa)</div>
+                <div id="err-rmse" class="kpi-value">—</div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-label">MAE (biomasa)</div>
+                <div id="err-mae" class="kpi-value">—</div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-label">MAPE</div>
+                <div id="err-mape" class="kpi-value">—</div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-label">R²</div>
+                <div id="err-r2" class="kpi-value">—</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="two-col">
+          <div class="card">
+            <h3 id="imp-plot-title" class="card-title">Superposición: datos importados vs. simulación RK4</h3>
+            <div id="plot-import-overlay" class="plotly-box"></div>
+          </div>
+          <div class="card">
+            <h3 class="card-title">Residuos (Observado − Simulado)</h3>
+            <div id="plot-import-residuals" class="plotly-box"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container">
+      Universidad Nacional de Juliaca · Facultad de Ciencias de la Ingeniería · Curso de Operaciones Unitarias · 2026
+    </div>
+  </footer>
+
+  <script src="js/model.js"></script>
+  <script src="js/estudios.js"></script>
+</body>
+</html>

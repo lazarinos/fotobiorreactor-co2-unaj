@@ -9,6 +9,7 @@
   // Estado único de la aplicación (SSOT)
   const state = {
     activeSpecies: "chlorella",
+    durationDays: 5,
     T: 26.0,
     pH: 7.5,
     I: 120,
@@ -59,7 +60,7 @@
       kLa_h: kLaArg,
       co2_ppm: state.co2ppm,
       pressure_atm: state.pressureAtm,
-      duration_days: 5.0,
+      duration_days: state.durationDays,
       CT0_override: ct0Chl,
     });
 
@@ -71,7 +72,7 @@
       kLa_h: kLaArg,
       co2_ppm: state.co2ppm,
       pressure_atm: state.pressureAtm,
-      duration_days: 5.0,
+      duration_days: state.durationDays,
       CT0_override: ct0Art,
     });
 
@@ -79,6 +80,11 @@
       state.kLa = estimateKlaFromVvm(state.vvm);
       $("slider-kla").value = state.kLa.toFixed(1);
     }
+
+    const maxIdx = Math.max(0, simChl.series.X.length - 1);
+    if (state.timeIdx > maxIdx) state.timeIdx = maxIdx;
+    $("slider-time").max = String(maxIdx);
+    $("slider-time").value = String(state.timeIdx);
 
     syncControlReadouts();
     window.PBRCharts.renderRealtimeCurves(simChl, simArt, state.timeIdx);
@@ -88,15 +94,25 @@
   }
 
   function syncControlReadouts() {
-    $("val-t").textContent = `${state.T.toFixed(1)} °C`;
-    $("val-ph").textContent = state.pH.toFixed(2);
-    $("val-i").textContent = `${state.I} µmol/(m²·s)`;
-    $("val-vvm").textContent = `${state.vvm.toFixed(2)} vvm`;
-    $("val-kla").textContent = `${state.kLa.toFixed(1)} h⁻¹`;
-    $("val-co2").textContent = `${state.co2ppm} ppm`;
-    $("val-patm").textContent = `${state.pressureAtm.toFixed(2)} atm`;
-    $("val-ct0").textContent = `${state.CT0_mmol.toFixed(2)} mmol/L`;
+    const syncVal = (id, val, decimals = null) => {
+      const el = $(id);
+      if (!el || document.activeElement === el) return;
+      el.value = decimals === null ? String(val) : Number(val).toFixed(decimals);
+    };
+    syncVal("num-days", state.durationDays, 0);
+    syncVal("num-t", state.T, 1);
+    syncVal("num-ph", state.pH, 2);
+    syncVal("num-i", state.I, 0);
+    syncVal("num-vvm", state.vvm, 2);
+    syncVal("num-kla", state.kLa, 1);
+    syncVal("num-co2", state.co2ppm, 0);
+    syncVal("num-patm", state.pressureAtm, 2);
+    syncVal("num-ct0", state.CT0_mmol, 2);
     $("slider-kla").disabled = state.autoKla;
+    $("num-kla").disabled = state.autoKla;
+    if ($("hint-ug")) {
+      $("hint-ug").innerHTML = `${state.vvm.toFixed(2)} vvm equivale a U<sub>g</sub> = ${superficialGasVelocityCmS(state.vvm).toFixed(2)} cm/s`;
+    }
   }
 
   function updateFrameVisuals() {
@@ -110,7 +126,7 @@
     const c = active.constants;
     const ugCmS = superficialGasVelocityCmS(state.vvm);
 
-    $("time-readout").textContent = `Día ${curDay.toFixed(2)} / 5.00`;
+    $("time-readout").textContent = `Día ${curDay.toFixed(2)} / ${state.durationDays.toFixed(2)}`;
     $("telem-x").textContent = `${curX.toFixed(3)} g/L`;
     $("telem-ct").textContent = `${curCT.toFixed(3)} mmol/L`;
     $("telem-mu").textContent = `${curMu.toFixed(4)} h⁻¹`;
@@ -224,19 +240,19 @@
     if (!tbody) return;
     const cases = [
       {
-        label: "Adaptado al medio (Juliaca 0.62 atm, 425 ppm)",
-        c: simulateRK4("chlorella", { temperature_C: 26, irradiance_umol: 120, pH: 7.5, vvm: 0.20, co2_ppm: 425, pressure_atm: 0.62 }),
-        a: simulateRK4("arthrospira", { temperature_C: 30, irradiance_umol: 120, pH: 9.5, vvm: 0.20, co2_ppm: 425, pressure_atm: 0.62 }),
+        label: `Adaptado al medio (Juliaca 0.62 atm, 425 ppm, ${state.durationDays} d)`,
+        c: simulateRK4("chlorella", { temperature_C: 26, irradiance_umol: 120, pH: 7.5, vvm: 0.20, co2_ppm: 425, pressure_atm: 0.62, duration_days: state.durationDays }),
+        a: simulateRK4("arthrospira", { temperature_C: 30, irradiance_umol: 120, pH: 9.5, vvm: 0.20, co2_ppm: 425, pressure_atm: 0.62, duration_days: state.durationDays }),
       },
       {
-        label: "Normalizado (mismo Cᵀ⁰ = 1.0 mmol/L, Juliaca 0.62 atm)",
-        c: simulateRK4("chlorella", { temperature_C: 26, irradiance_umol: 120, pH: 7.5, vvm: 0.20, co2_ppm: 425, pressure_atm: 0.62, CT0_override: 0.001 }),
-        a: simulateRK4("arthrospira", { temperature_C: 30, irradiance_umol: 120, pH: 9.5, vvm: 0.20, co2_ppm: 425, pressure_atm: 0.62, CT0_override: 0.001 }),
+        label: `Normalizado (mismo Cᵀ⁰ = 1.0 mmol/L, Juliaca 0.62 atm, ${state.durationDays} d)`,
+        c: simulateRK4("chlorella", { temperature_C: 26, irradiance_umol: 120, pH: 7.5, vvm: 0.20, co2_ppm: 425, pressure_atm: 0.62, CT0_override: 0.001, duration_days: state.durationDays }),
+        a: simulateRK4("arthrospira", { temperature_C: 30, irradiance_umol: 120, pH: 9.5, vvm: 0.20, co2_ppm: 425, pressure_atm: 0.62, CT0_override: 0.001, duration_days: state.durationDays }),
       },
       {
-        label: "Referencia a nivel del mar (1.00 atm, 425 ppm)",
-        c: simulateRK4("chlorella", { temperature_C: 26, irradiance_umol: 120, pH: 7.5, vvm: 0.20, co2_ppm: 425, pressure_atm: 1.00 }),
-        a: simulateRK4("arthrospira", { temperature_C: 30, irradiance_umol: 120, pH: 9.5, vvm: 0.20, co2_ppm: 425, pressure_atm: 1.00 }),
+        label: `Referencia a nivel del mar (1.00 atm, 425 ppm, ${state.durationDays} d)`,
+        c: simulateRK4("chlorella", { temperature_C: 26, irradiance_umol: 120, pH: 7.5, vvm: 0.20, co2_ppm: 425, pressure_atm: 1.00, duration_days: state.durationDays }),
+        a: simulateRK4("arthrospira", { temperature_C: 30, irradiance_umol: 120, pH: 9.5, vvm: 0.20, co2_ppm: 425, pressure_atm: 1.00, duration_days: state.durationDays }),
       },
     ];
 
@@ -379,25 +395,33 @@
       recomputeAll();
     });
 
-    const sliderMap = [
-      ["slider-t", "T"],
-      ["slider-ph", "pH"],
-      ["slider-i", "I"],
-      ["slider-vvm", "vvm"],
-      ["slider-kla", "kLa"],
-      ["slider-co2", "co2ppm"],
-      ["slider-patm", "pressureAtm"],
-      ["slider-ct0", "CT0_mmol"],
+    const controlMap = [
+      ["slider-days", "num-days", "durationDays", 1, 60],
+      ["slider-t", "num-t", "T", 15, 42],
+      ["slider-ph", "num-ph", "pH", 5.5, 11.0],
+      ["slider-i", "num-i", "I", 10, 600],
+      ["slider-vvm", "num-vvm", "vvm", 0.05, 3.0],
+      ["slider-kla", "num-kla", "kLa", 0.5, 120],
+      ["slider-co2", "num-co2", "co2ppm", 200, 50000],
+      ["slider-patm", "num-patm", "pressureAtm", 0.5, 1.2],
+      ["slider-ct0", "num-ct0", "CT0_mmol", 0.05, 200],
     ];
-    for (const [elId, prop] of sliderMap) {
-      $(elId).addEventListener("input", (e) => {
-        state[prop] = parseFloat(e.target.value);
+    for (const [sliderId, numId, prop, minV, maxV] of controlMap) {
+      const applyVal = (raw) => {
+        const parsed = parseFloat(raw);
+        if (!Number.isFinite(parsed)) return;
+        const clamped = Math.max(minV, Math.min(maxV, parsed));
+        state[prop] = prop === "durationDays" ? Math.round(clamped) : clamped;
+        const sl = $(sliderId);
+        if (sl) sl.value = String(Math.max(parseFloat(sl.min), Math.min(parseFloat(sl.max), state[prop])));
         if (prop === "CT0_mmol") {
           state.normalizedMode = false;
           setActiveToggle("btn-normalized", false);
         }
         recomputeAll();
-      });
+      };
+      if ($(sliderId)) $(sliderId).addEventListener("input", (e) => applyVal(e.target.value));
+      if ($(numId)) $(numId).addEventListener("change", (e) => applyVal(e.target.value));
     }
 
     $("chk-auto-kla").addEventListener("change", (e) => {
