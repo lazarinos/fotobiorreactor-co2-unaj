@@ -40,29 +40,46 @@ window.PBRShell = (() => {
     return next;
   }
 
+  function getPageKey() {
+    const bodyPage = document.body && document.body.dataset ? document.body.dataset.page : "";
+    if (bodyPage) return bodyPage.toLowerCase();
+    const cleaned = (window.location.pathname || "/")
+      .replace(/\/+$/, "")
+      .split("/")
+      .pop() || "";
+    const base = cleaned.replace(/\.html$/i, "").toLowerCase();
+    if (base === "estudios") return "estudios";
+    if (base === "bitacora") return "bitacora";
+    return "index";
+  }
+
+  function isIndexPage() {
+    return getPageKey() === "index";
+  }
+
   function setActiveNavLink(targetHref) {
     const links = document.querySelectorAll(".nav-links a");
     for (const a of links) {
       const href = a.getAttribute("href") || "";
-      const isMatch = href === targetHref || href === `index.html${targetHref}`;
+      const isMatch =
+        Boolean(targetHref) &&
+        (href === targetHref ||
+          href === `index.html${targetHref}` ||
+          (targetHref === "estudios.html" && (href === "estudios" || href === "estudios.html")) ||
+          (targetHref === "bitacora.html" && (href === "bitacora" || href === "bitacora.html")));
       a.classList.toggle("nav-active", isMatch);
       if (isMatch) a.setAttribute("aria-current", "page");
       else a.removeAttribute("aria-current");
     }
   }
 
-  function isIndexPage() {
-    const path = window.location.pathname.split("/").pop() || "index.html";
-    return path === "" || path === "index.html";
-  }
-
   function syncNavFromLocation() {
-    const path = window.location.pathname.split("/").pop() || "index.html";
-    if (path === "estudios.html") {
+    const page = getPageKey();
+    if (page === "estudios") {
       setActiveNavLink("estudios.html");
       return;
     }
-    if (path === "bitacora.html") {
+    if (page === "bitacora") {
       setActiveNavLink("bitacora.html");
       return;
     }
@@ -70,7 +87,11 @@ window.PBRShell = (() => {
     if (hash && SECTION_IDS.includes(hash)) {
       setActiveNavLink(`#${hash}`);
     } else {
-      setActiveNavLink("#simulador");
+      // En la portada (#portada o inicio sin hash) no marcar una sección falsa
+      const simEl = document.getElementById("simulador");
+      if (simEl && window.scrollY < Math.max(80, simEl.offsetTop - 160)) {
+        setActiveNavLink("");
+      }
     }
   }
 
@@ -112,6 +133,16 @@ window.PBRShell = (() => {
       { rootMargin: "-20% 0px -60% 0px", threshold: [0.05, 0.25, 0.5] }
     );
     for (const sec of sections) observer.observe(sec);
+
+    // Limpiar el estado activo al volver arriba (portada)
+    const onScrollTop = () => {
+      if (performance.now() < suppressSpyUntil) return;
+      const simEl = document.getElementById("simulador");
+      if (simEl && window.scrollY < Math.max(80, simEl.offsetTop - 180)) {
+        setActiveNavLink("");
+      }
+    };
+    addListener(window, "scroll", onScrollTop);
   }
 
   function addListener(target, event, handler) {
