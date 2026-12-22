@@ -523,7 +523,7 @@
       });
     }
 
-    mainReactor = window.PBRReactorSVG.createReactor($("reactor-main-stage"), { compact: false });
+    mainReactor = window.PBRReactor3D.createReactor($("reactor-main-stage"));
     heroReactor = window.PBRReactorSVG.createReactor($("hero-reactor-stage"), { compact: true });
     heroReactor.update({ speciesKey: "arthrospira", biomass: 0.45, vvm: 0.30, irradiance: 160 });
     if ($("microscope-stage") && window.PBRMicroscope) {
