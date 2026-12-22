@@ -5,8 +5,12 @@ enableXsrfProtection = true
 [browser]
 gatherUsageStats = false
 
+[client]
+toolbarMode = "minimal"
+showErrorDetails = false
+
 [theme]
-primaryColor = "#1b7f5a"
-backgroundColor = "#ffffff"
-secondaryBackgroundColor = "#f4f7f6"
-textColor = "#1c2421"
+primaryColor = "#10B981"
+backgroundColor = "#0B1F24"
+secondaryBackgroundColor = "#12313A"
+textColor = "#E8F1F2"

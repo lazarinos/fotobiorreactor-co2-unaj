@@ -51,6 +51,63 @@ st.set_page_config(
     page_title="Fotobiorreactor CO₂ — UNAJ 2026",
     page_icon="🧪",
     layout="wide",
+    menu_items={"Get Help": None, "Report a bug": None, "About": None},
+)
+
+# Estilo armonizado con fotobiorreactor-unaj.pages.dev + ocultar barra superior del repo
+st.markdown(
+    """
+    <style>
+      [data-testid="stToolbarActions"],
+      [data-testid="stStatusWidget"],
+      #MainMenu,
+      footer {
+        display: none !important;
+      }
+      .block-container {
+        padding-top: 2rem;
+        padding-bottom: 2.5rem;
+        max-width: 1380px;
+      }
+      [data-testid="stMetric"] {
+        background: rgba(18, 49, 58, 0.72);
+        border: 1px solid rgba(148, 163, 184, 0.2);
+        border-top: 3px solid #10B981;
+        border-radius: 12px;
+        padding: 0.85rem 1rem;
+      }
+      .pbr-badge {
+        display: inline-block;
+        font-size: 0.76rem;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        color: #6EE7B7;
+        background: rgba(16, 185, 129, 0.14);
+        border: 1px solid rgba(16, 185, 129, 0.35);
+        border-radius: 999px;
+        padding: 0.24rem 0.72rem;
+        margin-bottom: 0.5rem;
+      }
+      .pbr-channel-link {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        padding: 0.52rem 0.85rem;
+        border-radius: 10px;
+        font-size: 0.86rem;
+        font-weight: 600;
+        text-decoration: none;
+        color: #042F2E !important;
+        background: linear-gradient(135deg, #10B981 0%, #14B8A6 100%);
+        margin-top: 0.65rem;
+      }
+      .pbr-channel-link:hover {
+        filter: brightness(1.06);
+      }
+    </style>
+    """,
+    unsafe_allow_html=True,
 )
 
 
@@ -211,14 +268,24 @@ geom = get_default_geometry()
 chl_defaults = get_chlorella_params()
 art_defaults = get_arthrospira_params()
 
+st.markdown(
+    '<span class="pbr-badge">UNAJ · OPERACIONES UNITARIAS · MOTOR PYTHON EN LA NUBE</span>',
+    unsafe_allow_html=True,
+)
 st.title("Simulador Bio-Computacional de Fotobiorreactor de Columna de Burbujeo")
 st.caption(
-    "Universidad Nacional de Juliaca (UNAJ) · Operaciones Unitarias | "
-    f"Columna {geom.diameter_m:.2f} × {geom.height_m:.2f} m ({geom.working_volume_L:.3f} L útil) · "
+    f"Columna {geom.diameter_m:.2f} × {geom.height_m:.2f} m ({geom.working_volume_L:.3f} L útil · 80 %) · "
+    f"Juliaca {PRESSURE_JULIACA_ATM:.2f} atm · {int(DEFAULT_CO2_PPM)} ppm CO₂ · "
     "Datos simulados — parámetros no calibrados experimentalmente"
 )
 
 with st.sidebar:
+    st.markdown(
+        '<a class="pbr-channel-link" href="https://fotobiorreactor-unaj.pages.dev/" target="_blank" rel="noopener">'
+        "Abrir simulador web 3D ↗</a>",
+        unsafe_allow_html=True,
+    )
+    st.divider()
     st.header("Parámetros de operación")
     jul_label = f"Juliaca — 3,826 m s. n. m. ({PRESSURE_JULIACA_ATM:.2f} atm)"
     sea_label = f"Nivel del mar ({PRESSURE_SEA_LEVEL_ATM:.2f} atm)"
