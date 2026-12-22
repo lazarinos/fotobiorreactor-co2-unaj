@@ -21,6 +21,7 @@
   <!-- Plotly.js (Sobol y superficies 3D) -->
   <script defer src="https://cdn.jsdelivr.net/npm/plotly.js-dist-min@2.35.2/plotly.min.js"></script>
 
+  <script>try{var t=localStorage.getItem("pbr-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);}catch(e){}</script>
   <link rel="stylesheet" href="css/styles.css" />
 </head>
 <body>
@@ -97,10 +98,12 @@
       </div>
 
       <div class="sim-toolbar">
-        <div class="toolbar-group" role="group" aria-label="Selección de especie y escenario">
+        <div class="toolbar-group" role="group" aria-label="Selección de especie">
           <button id="btn-sp-chl" class="btn btn-active" type="button" aria-pressed="true">Chlorella vulgaris</button>
           <button id="btn-sp-art" class="btn" type="button" aria-pressed="false">Arthrospira platensis</button>
-          <button id="btn-normalized" class="btn" type="button" aria-pressed="false">Escenario normalizado (C<sub>T0</sub> = 1.0 mmol/L)</button>
+        </div>
+        <div class="toolbar-group">
+          <button id="btn-normalized" class="btn" type="button" aria-pressed="false" title="Fija el mismo inventario inicial CT0 = 1.0 mmol/L para ambas especies">Escenario normalizado (C<sub>T0</sub> = 1.0 mmol/L)</button>
         </div>
         <div class="toolbar-group" role="group" aria-label="Presión atmosférica">
           <button id="btn-juliaca" class="btn btn-active" type="button" aria-pressed="true">Juliaca (0.62 atm)</button>
@@ -108,7 +111,7 @@
         </div>
         <div class="toolbar-group">
           <button id="btn-play" class="btn btn-primary" type="button">Pausar</button>
-          <button id="btn-reset-time" class="btn" type="button">Reiniciar</button>
+          <button id="btn-reset-time" class="btn" type="button" title="Regresar el cursor temporal a t = 0">t = 0</button>
           <input id="slider-time" type="range" min="0" max="120" value="0" style="width: 112px;" aria-label="Cursor de tiempo en horas" />
           <span id="time-readout" class="time-readout">Día 0.00 / 5.00</span>
         </div>
@@ -151,7 +154,7 @@
               <label for="num-i">Irradiancia (I)</label>
               <span class="control-num-wrap">
                 <input id="num-i" class="control-num" type="number" min="10" max="600" step="5" value="120" aria-label="Irradiancia en micromoles por metro cuadrado y segundo" />
-                <span class="control-unit">µmol</span>
+                <span class="control-unit">µmol/(m²·s)</span>
               </span>
             </div>
             <input id="slider-i" type="range" min="50" max="250" step="5" value="120" />
@@ -180,6 +183,7 @@
               <label for="chk-auto-kla">Acoplar k<sub>L</sub>a a vvm</label>
               <input id="chk-auto-kla" type="checkbox" checked />
             </div>
+            <span class="control-hint">k<sub>L</sub>a = 120 · vvm<sup>0.82</sup> (h⁻¹)</span>
           </div>
           <div class="control-group">
             <div class="control-head">

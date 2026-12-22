@@ -171,6 +171,7 @@ window.PBRMicroscope = (() => {
     const state = {
       speciesKey: "chlorella",
       biomass: 0.1,
+      activeCount: 8,
       vvm: 0.2,
       fI: 0.5,
       fC: 0.5,
@@ -180,6 +181,7 @@ window.PBRMicroscope = (() => {
 
     let lastTs = performance.now();
     let rafId = null;
+    let destroyed = false;
 
     function update(next) {
       Object.assign(state, next);
@@ -189,6 +191,7 @@ window.PBRMicroscope = (() => {
       const vigor = Math.max(0, Math.min(1, state.fT * state.fpH));
       const normX = Math.min(1, Math.max(0, Math.log1p(Math.max(0, state.biomass - 0.08) * 2.6) / Math.log1p(4.0)));
       const activeCount = Math.max(4, Math.round(4 + normX * (MAX_ORGS - 4)));
+      state.activeCount = activeCount;
 
       // Color saludable vs. estresado (si T o pH se alejan del óptimo)
       const chlColor = lerpRgb([181, 166, 86], [132, 204, 22], vigor);
@@ -204,12 +207,15 @@ window.PBRMicroscope = (() => {
         const show = i < activeCount;
         o.chlG.setAttribute("opacity", show && isChl ? (0.55 + vigor * 0.43).toFixed(2) : "0");
         o.artG.setAttribute("opacity", show && !isChl ? (0.55 + vigor * 0.43).toFixed(2) : "0");
-        o.chlBody.setAttribute("fill", chlColor);
-        o.artBody.setAttribute("stroke", artColor);
+        if (show) {
+          if (isChl) o.chlBody.setAttribute("fill", chlColor);
+          else o.artBody.setAttribute("stroke", artColor);
+        }
       }
     }
 
     function tick(now) {
+      if (destroyed) return;
       if (document.hidden) {
         lastTs = now;
         rafId = requestAnimationFrame(tick);
@@ -219,15 +225,19 @@ window.PBRMicroscope = (() => {
       lastTs = now;
 
       const ag = 0.65 + Math.min(2.2, state.vvm / 0.25);
-      for (let i = 0; i < MAX_ORGS; i++) {
+      const isChl = state.speciesKey === "chlorella";
+      for (let i = 0; i < state.activeCount; i++) {
         const o = orgs[i];
         const dx = Math.sin(now * 0.0009 * o.drift * ag + o.phase) * (2.6 * ag);
         const dy = Math.cos(now * 0.0008 * o.drift * ag + o.phase) * (2.2 * ag);
         o.rot += o.rotSpeed * dtSec * Math.max(0.35, ag * 0.6);
         const tx = (o.baseX + dx).toFixed(1);
         const ty = (o.baseY + dy).toFixed(1);
-        o.chlG.setAttribute("transform", `translate(${tx}, ${ty})`);
-        o.artG.setAttribute("transform", `translate(${tx}, ${ty}) rotate(${o.rot.toFixed(1)})`);
+        if (isChl) {
+          o.chlG.setAttribute("transform", `translate(${tx}, ${ty})`);
+        } else {
+          o.artG.setAttribute("transform", `translate(${tx}, ${ty}) rotate(${o.rot.toFixed(1)})`);
+        }
       }
       rafId = requestAnimationFrame(tick);
     }
@@ -237,7 +247,13 @@ window.PBRMicroscope = (() => {
 
     return {
       update,
-      destroy: () => rafId && cancelAnimationFrame(rafId),
+      destroy: () => {
+        destroyed = true;
+        if (rafId !== null) {
+          cancelAnimationFrame(rafId);
+          rafId = null;
+        }
+      },
     };
   }
 

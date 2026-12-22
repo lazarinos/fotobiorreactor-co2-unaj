@@ -21,7 +21,6 @@
     CT0_mmol: 0.20,
     normalizedMode: false,
     playing: true,
-    speed: 1.0,
     timeIdx: 0,
   };
 
@@ -31,7 +30,9 @@
   let heroReactor = null;
   let microscope = null;
   let lastPlayTs = performance.now();
+  let lastHeroTs = performance.now();
   let resizeTimer = null;
+  let appRafId = null;
 
   const $ = (id) => document.getElementById(id);
 
@@ -407,21 +408,30 @@
       ["slider-ct0", "num-ct0", "CT0_mmol", 0.05, 200],
     ];
     for (const [sliderId, numId, prop, minV, maxV] of controlMap) {
-      const applyVal = (raw) => {
+      const applyVal = (raw, syncNumBack = false) => {
         const parsed = parseFloat(raw);
         if (!Number.isFinite(parsed)) return;
         const clamped = Math.max(minV, Math.min(maxV, parsed));
         state[prop] = prop === "durationDays" ? Math.round(clamped) : clamped;
         const sl = $(sliderId);
         if (sl) sl.value = String(Math.max(parseFloat(sl.min), Math.min(parseFloat(sl.max), state[prop])));
+        if (syncNumBack && $(numId)) {
+          $(numId).value = prop === "durationDays" || prop === "I" || prop === "co2ppm"
+            ? String(state[prop])
+            : state[prop].toFixed(prop === "T" || prop === "kLa" ? 1 : 2);
+        }
         if (prop === "CT0_mmol") {
           state.normalizedMode = false;
           setActiveToggle("btn-normalized", false);
         }
+        if (prop === "pressureAtm") {
+          setActiveToggle("btn-juliaca", Math.abs(state.pressureAtm - 0.62) < 0.005);
+          setActiveToggle("btn-sealevel", Math.abs(state.pressureAtm - 1.00) < 0.005);
+        }
         recomputeAll();
       };
-      if ($(sliderId)) $(sliderId).addEventListener("input", (e) => applyVal(e.target.value));
-      if ($(numId)) $(numId).addEventListener("change", (e) => applyVal(e.target.value));
+      if ($(sliderId)) $(sliderId).addEventListener("input", (e) => applyVal(e.target.value, false));
+      if ($(numId)) $(numId).addEventListener("change", (e) => applyVal(e.target.value, true));
     }
 
     $("chk-auto-kla").addEventListener("change", (e) => {
@@ -451,6 +461,11 @@
       const root = document.documentElement;
       const next = root.getAttribute("data-theme") === "light" ? "dark" : "light";
       root.setAttribute("data-theme", next);
+      try {
+        localStorage.setItem("pbr-theme", next);
+      } catch (_err) {
+        // Ignorar si localStorage no está disponible
+      }
       $("btn-theme").textContent = next === "light" ? "☾" : "☀";
       recomputeAll();
       if (window.PBR_PYTHON_DATA) {
@@ -469,31 +484,40 @@
   }
 
   function animationLoop(now) {
-    if (!document.hidden) {
-      if (state.playing && simChl) {
-        const dt = now - lastPlayTs;
-        if (dt >= 75) {
-          lastPlayTs = now;
-          state.timeIdx = (state.timeIdx + 1) % simChl.series.X.length;
-          $("slider-time").value = String(state.timeIdx);
-          updateFrameVisuals();
-        }
-      }
-      // Reactor decorativo de portada con respiración lenta de biomasa
-      if (heroReactor) {
-        const wave = 0.5 + 0.5 * Math.sin(now * 0.00055);
-        heroReactor.update({
-          speciesKey: wave > 0.5 ? "arthrospira" : "chlorella",
-          biomass: 0.25 + wave * 0.45,
-          vvm: 0.28 + wave * 0.22,
-          irradiance: 140 + wave * 60,
-        });
+    if (document.hidden) {
+      lastPlayTs = now;
+      lastHeroTs = now;
+      appRafId = requestAnimationFrame(animationLoop);
+      return;
+    }
+
+    if (state.playing && simChl) {
+      const dt = now - lastPlayTs;
+      if (dt >= 75) {
+        lastPlayTs = now;
+        state.timeIdx = (state.timeIdx + 1) % simChl.series.X.length;
+        $("slider-time").value = String(state.timeIdx);
+        updateFrameVisuals();
       }
     }
-    requestAnimationFrame(animationLoop);
+    // Reactor decorativo de portada (~15 fps para evitar trabajo DOM innecesario)
+    if (heroReactor && now - lastHeroTs >= 66) {
+      lastHeroTs = now;
+      const wave = 0.5 + 0.5 * Math.sin(now * 0.00055);
+      heroReactor.update({
+        speciesKey: wave > 0.5 ? "arthrospira" : "chlorella",
+        biomass: 0.25 + wave * 0.45,
+        vvm: 0.28 + wave * 0.22,
+        irradiance: 140 + wave * 60,
+      });
+    }
+    appRafId = requestAnimationFrame(animationLoop);
   }
 
   function init() {
+    const isLight = document.documentElement.getAttribute("data-theme") === "light";
+    $("btn-theme").textContent = isLight ? "☾" : "☀";
+
     mainReactor = window.PBRReactorSVG.createReactor($("reactor-main-stage"), { compact: false });
     heroReactor = window.PBRReactorSVG.createReactor($("hero-reactor-stage"), { compact: true });
     heroReactor.update({ speciesKey: "arthrospira", biomass: 0.45, vvm: 0.30, irradiance: 160 });
@@ -512,8 +536,25 @@
       runPythonVsJSValidation(window.PBR_PYTHON_DATA);
     }
 
-    requestAnimationFrame(animationLoop);
+    if (appRafId !== null) cancelAnimationFrame(appRafId);
+    appRafId = requestAnimationFrame(animationLoop);
+  }
+
+  function cleanup() {
+    if (appRafId !== null) {
+      cancelAnimationFrame(appRafId);
+      appRafId = null;
+    }
+    if (resizeTimer) {
+      clearTimeout(resizeTimer);
+      resizeTimer = null;
+    }
+    if (mainReactor && mainReactor.destroy) mainReactor.destroy();
+    if (heroReactor && heroReactor.destroy) heroReactor.destroy();
+    if (microscope && microscope.destroy) microscope.destroy();
+    if (window.PBRCharts && window.PBRCharts.destroy) window.PBRCharts.destroy();
   }
 
   window.addEventListener("DOMContentLoaded", init);
+  window.addEventListener("pagehide", cleanup);
 })();

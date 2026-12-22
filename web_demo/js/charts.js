@@ -266,7 +266,7 @@ window.PBRCharts = (() => {
         legend: { orientation: "h", x: 0, y: 1.15 },
       };
 
-      Plotly.newPlot(cfg.elId, traces, layout, { responsive: true, displayModeBar: false });
+      Plotly.react(cfg.elId, traces, layout, { responsive: true, displayModeBar: false });
     }
   }
 
@@ -321,7 +321,7 @@ window.PBRCharts = (() => {
         },
       };
 
-      Plotly.newPlot(s.elId, [trace], layout, { responsive: true, displayModeBar: false });
+      Plotly.react(s.elId, [trace], layout, { responsive: true, displayModeBar: false });
     }
   }
 
@@ -370,7 +370,31 @@ window.PBRCharts = (() => {
       legend: { orientation: "h", x: 0, y: 1.18 },
     };
 
-    Plotly.newPlot("plot-validation", traces, layout, { responsive: true, displayModeBar: false });
+    Plotly.react("plot-validation", traces, layout, { responsive: true, displayModeBar: false });
+  }
+
+  function destroy() {
+    for (const [id, inst] of Object.entries(uplotInstances)) {
+      try {
+        if (inst && inst.destroy) inst.destroy();
+      } catch (_err) {
+        // Ignorar errores al destruir
+      }
+      delete uplotInstances[id];
+    }
+    syncGroup = null;
+    if (typeof Plotly !== "undefined") {
+      for (const id of [
+        "plot-sobol-chlorella",
+        "plot-sobol-arthrospira",
+        "plot-surface-chlorella",
+        "plot-surface-arthrospira",
+        "plot-validation",
+      ]) {
+        const el = document.getElementById(id);
+        if (el) Plotly.purge(el);
+      }
+    }
   }
 
   return {
@@ -380,5 +404,6 @@ window.PBRCharts = (() => {
     renderSobolCharts,
     renderOptimizationSurfaces,
     renderValidationChart,
+    destroy,
   };
 })();

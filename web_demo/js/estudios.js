@@ -95,20 +95,28 @@
     };
   }
 
+  function numOr(id, fallback) {
+    const v = parseFloat($(id).value);
+    return Number.isFinite(v) ? v : fallback;
+  }
+
   function renderComparison() {
-    if (typeof Plotly === "undefined") return;
+    if (typeof Plotly === "undefined") {
+      $("import-status").textContent = "No se pudo cargar Plotly.js (revise conexión a internet).";
+      return;
+    }
     const pal = palette();
     const speciesKey = $("imp-species").value;
-    const maxDay = importedRows.length > 0 ? Math.max(1, importedRows[importedRows.length - 1].t) : 5;
+    const maxDay = importedRows.length > 0 ? Math.min(365, Math.max(1, importedRows[importedRows.length - 1].t)) : 5;
 
     const sim = simulateRK4(speciesKey, {
-      temperature_C: parseFloat($("imp-t").value) || 26.0,
-      pH: parseFloat($("imp-ph").value) || 7.5,
-      irradiance_umol: parseFloat($("imp-i").value) || 120.0,
-      vvm: parseFloat($("imp-vvm").value) || 0.20,
-      co2_ppm: parseFloat($("imp-co2").value) || 425.0,
-      pressure_atm: parseFloat($("imp-patm").value) || 0.62,
-      CT0_override: (parseFloat($("imp-ct0").value) || 0.20) / 1000.0,
+      temperature_C: numOr("imp-t", 26.0),
+      pH: numOr("imp-ph", 7.5),
+      irradiance_umol: Math.max(1, numOr("imp-i", 120.0)),
+      vvm: Math.max(0.01, numOr("imp-vvm", 0.20)),
+      co2_ppm: Math.max(1, numOr("imp-co2", 425.0)),
+      pressure_atm: Math.max(0.1, numOr("imp-patm", 0.62)),
+      CT0_override: Math.max(0.01, numOr("imp-ct0", 0.20)) / 1000.0,
       duration_days: maxDay,
     });
 
@@ -149,9 +157,9 @@
       $("err-mae").textContent = `${m.mae.toFixed(4)} g/L`;
       $("err-mape").textContent = `${m.mape.toFixed(1)} %`;
       $("err-r2").textContent = Number.isFinite(m.r2) ? m.r2.toFixed(3) : "—";
-      $("imp-plot-title").textContent = `RMSE = ${m.rmse.toFixed(4)} g/L · ${importedRows.length} puntos comparados`;
+      $("imp-plot-title").textContent = `RMSE = ${m.rmse.toFixed(4)} g/L · ${importedRows.length} ${importedRows.length === 1 ? "punto comparado" : "puntos comparados"}`;
 
-      Plotly.newPlot(
+      Plotly.react(
         "plot-import-residuals",
         [
           {
@@ -178,7 +186,8 @@
       $("err-mae").textContent = "—";
       $("err-mape").textContent = "—";
       $("err-r2").textContent = "—";
-      Plotly.newPlot(
+      $("imp-plot-title").textContent = "Cargue datos para comparar con la simulación RK4";
+      Plotly.react(
         "plot-import-residuals",
         [],
         {
@@ -199,7 +208,7 @@
       );
     }
 
-    Plotly.newPlot(
+    Plotly.react(
       "plot-import-overlay",
       overlayTraces,
       {
@@ -217,23 +226,41 @@
 
   function handleParse() {
     try {
-      importedRows = parseInputText($("csv-paste").value);
-      $("import-status").textContent =
-        importedRows.length > 0
-          ? `${importedRows.length} puntos cargados correctamente.`
-          : "No se encontraron filas numéricas válidas.";
+      const parsed = parseInputText($("csv-paste").value);
+      const valid = parsed.filter((r) => r.t >= 0 && r.t <= 365 && r.X >= 0);
+      if (parsed.length > 0 && valid.length === 0) {
+        $("import-status").textContent = "Rango inválido: el tiempo debe estar entre 0 y 365 días y X ≥ 0.";
+        importedRows = [];
+      } else {
+        importedRows = valid;
+        $("import-status").textContent =
+          importedRows.length > 0
+            ? `${importedRows.length} ${importedRows.length === 1 ? "punto cargado" : "puntos cargados"} correctamente.`
+            : "No se encontraron filas numéricas válidas.";
+      }
       renderComparison();
     } catch (err) {
       $("import-status").textContent = `Error al leer datos: ${err.message}`;
     }
   }
 
+  function syncThemeButton() {
+    const isLight = document.documentElement.getAttribute("data-theme") === "light";
+    $("btn-theme").textContent = isLight ? "☾" : "☀";
+  }
+
   function init() {
+    syncThemeButton();
     $("btn-theme").addEventListener("click", () => {
       const root = document.documentElement;
       const next = root.getAttribute("data-theme") === "light" ? "dark" : "light";
       root.setAttribute("data-theme", next);
-      $("btn-theme").textContent = next === "light" ? "☾" : "☀";
+      try {
+        localStorage.setItem("pbr-theme", next);
+      } catch (_err) {
+        // Ignorar si localStorage no está disponible
+      }
+      syncThemeButton();
       renderComparison();
     });
 
@@ -245,7 +272,7 @@
       a.href = url;
       a.download = "plantilla_estudio_pbr.csv";
       a.click();
-      URL.revokeObjectURL(url);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
     });
 
     $("btn-load-example").addEventListener("click", () => {
@@ -257,15 +284,32 @@
 
     $("btn-parse-compare").addEventListener("click", handleParse);
 
-    $("file-input").addEventListener("change", (e) => {
-      const file = e.target.files?.[0];
-      if (!file) return;
+    if ($("btn-clear-import")) {
+      $("btn-clear-import").addEventListener("click", () => {
+        $("csv-paste").value = "";
+        $("file-input").value = "";
+        importedRows = [];
+        $("import-status").textContent = "Datos limpiados.";
+        renderComparison();
+      });
+    }
+
+    const readFileIntoEditor = (file) => {
       const reader = new FileReader();
       reader.onload = () => {
         $("csv-paste").value = String(reader.result || "");
         handleParse();
       };
+      reader.onerror = () => {
+        $("import-status").textContent = `Error al leer el archivo "${file.name}".`;
+      };
       reader.readAsText(file, "utf-8");
+    };
+
+    $("file-input").addEventListener("change", (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      readFileIntoEditor(file);
     });
 
     const dz = $("dropzone");
@@ -279,12 +323,7 @@
       dz.classList.remove("is-dragover");
       const file = e.dataTransfer?.files?.[0];
       if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        $("csv-paste").value = String(reader.result || "");
-        handleParse();
-      };
-      reader.readAsText(file, "utf-8");
+      readFileIntoEditor(file);
     });
 
     for (const id of ["imp-species", "imp-t", "imp-ph", "imp-i", "imp-vvm", "imp-co2", "imp-patm", "imp-x0", "imp-ct0"]) {
@@ -302,5 +341,15 @@
     renderComparison();
   }
 
+  function cleanup() {
+    if (typeof Plotly !== "undefined") {
+      for (const id of ["plot-import-residuals", "plot-import-overlay"]) {
+        const el = document.getElementById(id);
+        if (el) Plotly.purge(el);
+      }
+    }
+  }
+
   window.addEventListener("DOMContentLoaded", init);
+  window.addEventListener("pagehide", cleanup);
 })();

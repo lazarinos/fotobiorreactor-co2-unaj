@@ -413,10 +413,11 @@ window.PBRReactorSVG = (() => {
       });
     }
 
-      const state = {
+    const state = {
       speciesKey: "chlorella",
       biomass: 0.10,
       vvm: 0.20,
+      activeCells: 12,
       irradiance: 120,
       kLa: 32.1,
       co2ppm: 425,
@@ -427,6 +428,8 @@ window.PBRReactorSVG = (() => {
 
     let lastTs = performance.now();
     let rafId = null;
+    let destroyed = false;
+    let lastActiveBubbles = -1;
 
     function updateVisuals(nextState) {
       Object.assign(state, nextState);
@@ -476,6 +479,7 @@ window.PBRReactorSVG = (() => {
 
       // Densidad visible de "plantitas" (células / filamentos) proporcional a X(t)
       const activeCells = Math.max(7, Math.round(7 + normX * (MAX_CELLS - 7)));
+      state.activeCells = activeCells;
       for (let i = 0; i < MAX_CELLS; i++) {
         const show = i < activeCells;
         cells[i].chlG.setAttribute("opacity", show && isChl ? "0.92" : "0");
@@ -484,6 +488,7 @@ window.PBRReactorSVG = (() => {
     }
 
     function tick(now) {
+      if (destroyed) return;
       if (document.hidden) {
         lastTs = now;
         rafId = requestAnimationFrame(tick);
@@ -496,6 +501,8 @@ window.PBRReactorSVG = (() => {
       const vvmNorm = Math.min(1.0, Math.max(0.0, state.vvm / 1.50));
       const vvmFactor = 0.45 + (state.vvm / 0.20) * 0.72;
       const activeBubbles = Math.max(7, Math.min(MAX_BUBBLES, Math.round(7 + vvmNorm * (MAX_BUBBLES - 7))));
+      const updateBubbleVis = activeBubbles !== lastActiveBubbles;
+      if (updateBubbleVis) lastActiveBubbles = activeBubbles;
 
       // Burbujas ascendentes desde el difusor: tamaño inverso a kLa + leve expansión hidrostática
       const klaNorm = Math.min(1.0, Math.max(0.0, (state.kLa - 2.0) / 70.0));
@@ -503,10 +510,10 @@ window.PBRReactorSVG = (() => {
       for (let i = 0; i < MAX_BUBBLES; i++) {
         const b = bubbles[i];
         if (i >= activeBubbles) {
-          b.node.setAttribute("opacity", "0");
+          if (updateBubbleVis) b.node.setAttribute("opacity", "0");
           continue;
         }
-        b.node.setAttribute("opacity", "0.62");
+        if (updateBubbleVis) b.node.setAttribute("opacity", "0.62");
         b.y -= 42 * b.speed * Math.min(3.0, vvmFactor) * dtSec;
         if (b.y < liqTop + 5) {
           b.y = colTop + colH - 15;
@@ -520,9 +527,11 @@ window.PBRReactorSVG = (() => {
         b.node.setAttribute("r", dynR.toFixed(2));
       }
 
-      // Circulación convectiva realista: ascenso central, descenso por bordes
+      // Circulación convectiva realista: solo muta los nodos visibles
       const convSpeed = 12 * Math.min(2.6, vvmFactor);
-      for (let i = 0; i < MAX_CELLS; i++) {
+      const isChl = state.speciesKey === "chlorella";
+      const activeCells = state.activeCells;
+      for (let i = 0; i < activeCells; i++) {
         const c = cells[i];
         if (c.isRising) {
           c.y -= convSpeed * c.speed * dtSec;
@@ -541,8 +550,11 @@ window.PBRReactorSVG = (() => {
         c.rot += c.rotSpeed * Math.min(2.0, vvmFactor) * dtSec;
         const tx = (c.x + swayX).toFixed(1);
         const ty = c.y.toFixed(1);
-        c.chlG.setAttribute("transform", `translate(${tx}, ${ty})`);
-        c.artG.setAttribute("transform", `translate(${tx}, ${ty}) rotate(${c.rot.toFixed(1)})`);
+        if (isChl) {
+          c.chlG.setAttribute("transform", `translate(${tx}, ${ty})`);
+        } else {
+          c.artG.setAttribute("transform", `translate(${tx}, ${ty}) rotate(${c.rot.toFixed(1)})`);
+        }
       }
 
       rafId = requestAnimationFrame(tick);
@@ -553,7 +565,13 @@ window.PBRReactorSVG = (() => {
 
     return {
       update: updateVisuals,
-      destroy: () => rafId && cancelAnimationFrame(rafId),
+      destroy: () => {
+        destroyed = true;
+        if (rafId !== null) {
+          cancelAnimationFrame(rafId);
+          rafId = null;
+        }
+      },
     };
   }
 

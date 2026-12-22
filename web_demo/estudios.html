@@ -8,9 +8,11 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
   <script defer src="https://cdn.jsdelivr.net/npm/plotly.js-dist-min@2.35.2/plotly.min.js"></script>
+  <script>try{var t=localStorage.getItem("pbr-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);}catch(e){}</script>
   <link rel="stylesheet" href="css/styles.css" />
 </head>
 <body>
+  <a href="#contenido-principal" class="skip-link">Saltar al contenido principal</a>
   <header class="topbar">
     <div class="topbar-inner">
       <a href="index.html#portada" class="brand">
@@ -20,6 +22,9 @@
       <nav class="nav-links" aria-label="Páginas del aplicativo">
         <a href="index.html#simulador">Simulador</a>
         <a href="index.html#modelo">Modelo</a>
+        <a href="index.html#comparacion">Comparación</a>
+        <a href="index.html#sensibilidad">Sobol</a>
+        <a href="index.html#optimizacion">Optimización</a>
         <a href="index.html#validacion">Verificación</a>
         <a href="estudios.html" class="nav-active">Estudios</a>
         <a href="bitacora.html">Bitácora</a>
@@ -30,12 +35,15 @@
     </div>
   </header>
 
-  <main>
+  <main id="contenido-principal">
     <section>
       <div class="container">
         <div class="section-header">
-          <div class="section-kicker">Base bibliográfica comparativa</div>
-          <h1 class="section-title" style="font-size: clamp(1.5rem, 2.4vw, 2.05rem);">Estudios de referencia sobre fotobiorreactores de columna de burbujeo</h1>
+          <div class="hero-eyebrow-row">
+            <div class="section-kicker" style="margin-bottom:0;">Base bibliográfica comparativa</div>
+            <span class="status-pill">Datos simulados · parámetros no calibrados</span>
+          </div>
+          <h1 class="section-title">Estudios de referencia sobre fotobiorreactores de columna de burbujeo</h1>
           <p class="section-lead">
             Síntesis de los parámetros reportados en la bibliografía del proyecto. Las celdas marcadas como <em>No reportado en resumen</em> indican valores que deben extraerse directamente del artículo original antes de calibrar. No se muestran curvas inventadas.
           </p>
@@ -128,7 +136,7 @@
         <div class="two-col" style="margin-bottom: 1.25rem;">
           <div class="card">
             <h3 class="card-title">1. Cargar archivo o pegar datos</h3>
-            <p class="card-subtitle">Columnas esperadas: <code>tiempo_dias,X_g_L</code> (opcional: <code>CT_mmol_L</code>)</p>
+            <p class="card-subtitle">Columnas esperadas: <code>tiempo_dias,X_g_L</code></p>
             <div id="dropzone" class="dropzone">
               <div class="toolbar-group">
                 <input id="file-input" type="file" accept=".csv,.json,.txt" aria-label="Seleccionar archivo CSV o JSON" />
@@ -138,7 +146,8 @@
               <textarea id="csv-paste" class="csv-textarea" placeholder="tiempo_dias,X_g_L&#10;0,0.10&#10;1,0.13&#10;2,0.17&#10;3,0.22&#10;4,0.28&#10;5,0.34"></textarea>
               <div class="toolbar-group">
                 <button id="btn-parse-compare" class="btn btn-primary" type="button">Graficar y calcular errores</button>
-                <span id="import-status" class="control-hint"></span>
+                <button id="btn-clear-import" class="btn" type="button">Limpiar</button>
+                <span id="import-status" class="control-hint" role="status" aria-live="polite"></span>
               </div>
             </div>
           </div>

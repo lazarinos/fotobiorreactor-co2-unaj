@@ -100,9 +100,30 @@ input[type="checkbox"]:focus-visible {
   outline-offset: 2px;
 }
 
+code {
+  font-family: var(--font-mono);
+  font-size: 0.88em;
+}
+
+.mono,
+.time-readout,
+.control-val,
+.kpi-value,
+.eq-live-bar,
+.mini-field input,
+.mini-field select,
+table {
+  font-variant-numeric: tabular-nums;
+}
+
 .mono {
   font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
+}
+
+.mono strong,
+strong.mono,
+.telem-box strong {
+  font-weight: 600;
 }
 
 /* Scrollbar discreta y consistente con el tema */
@@ -391,9 +412,13 @@ section[id] {
   line-height: 1.25;
 }
 
+h1.section-title {
+  font-size: clamp(1.5rem, 2.4vw, 2.05rem);
+}
+
 .section-lead {
   color: var(--text-muted);
-  max-width: 80ch;
+  max-width: 72ch;
   margin: 0;
   font-size: 0.96rem;
 }
@@ -464,7 +489,7 @@ section[id] {
 }
 
 .meta-label {
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   text-transform: uppercase;
   letter-spacing: 0.08em;
   color: var(--text-muted);
@@ -503,7 +528,8 @@ section[id] {
 }
 
 .card-title {
-  font-size: 0.95rem;
+  font-size: 1.05rem;
+  line-height: 1.3;
   font-weight: 600;
   margin: 0 0 0.25rem 0;
   color: var(--text);
@@ -586,16 +612,22 @@ section[id] {
 }
 
 .control-num {
-  width: 68px;
+  width: 72px;
   font-family: var(--font-mono);
   font-size: 0.78rem;
   color: var(--text);
   background: var(--bg-elevated);
   border: 1px solid var(--border);
   border-radius: 5px;
-  padding: 0.2rem 0.38rem;
+  padding: 0.2rem 0.42rem;
   text-align: right;
   font-variant-numeric: tabular-nums;
+  -moz-appearance: textfield;
+}
+.control-num::-webkit-inner-spin-button,
+.control-num::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
 }
 .control-num:focus-visible {
   outline: 2px solid var(--arthrospira);
@@ -608,7 +640,7 @@ section[id] {
 
 .control-unit {
   font-family: var(--font-mono);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   color: var(--text-muted);
   white-space: nowrap;
 }
@@ -629,7 +661,7 @@ input[type="range"] {
 }
 
 .control-hint {
-  font-size: 0.73rem;
+  font-size: 0.78rem;
   color: var(--text-muted);
 }
 
@@ -894,7 +926,8 @@ input[type="checkbox"] {
   border-bottom: 1px solid var(--border-strong);
 }
 .eq-group-head h3 {
-  font-size: 0.96rem;
+  font-size: 1.05rem;
+  line-height: 1.3;
   font-weight: 600;
   margin: 0;
   flex: 1;
@@ -925,7 +958,8 @@ input[type="checkbox"] {
   margin-bottom: 0.25rem;
 }
 .eq-block-head h4 {
-  font-size: 0.84rem;
+  font-size: 0.92rem;
+  line-height: 1.35;
   font-weight: 500;
   color: var(--text-muted);
   margin: 0;
@@ -933,7 +967,7 @@ input[type="checkbox"] {
 
 .eq-subtag {
   font-family: var(--font-mono);
-  font-size: 0.69rem;
+  font-size: 0.75rem;
   color: var(--text-muted);
   letter-spacing: 0.03em;
 }
@@ -946,7 +980,7 @@ input[type="checkbox"] {
 
 .eq-tag {
   font-family: var(--font-mono);
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   color: var(--arthrospira);
   background: var(--bg-elevated);
   border: 1px solid var(--border);
@@ -1036,7 +1070,7 @@ tr:last-child td {
 .badge {
   display: inline-block;
   font-family: var(--font-mono);
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   font-weight: 600;
   padding: 0.16rem 0.5rem;
   border-radius: 4px;
@@ -1085,6 +1119,7 @@ tr:last-child td {
   border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
   font-size: 0.88rem;
   color: var(--text-muted);
+  max-width: 78ch;
 }
 .note-box strong {
   color: var(--text);
@@ -1181,7 +1216,7 @@ footer {
   .card {
     padding: 1rem;
   }
-  .eq-card {
+  .eq-group-card {
     padding: 0.95rem 1rem;
   }
   .eq-formula {
