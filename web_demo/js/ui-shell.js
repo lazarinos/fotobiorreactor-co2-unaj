@@ -2,14 +2,17 @@
  * Módulo compartido de interfaz y estado de navegación (SSOT · DRY · SoC).
  * Única fuente de verdad para:
  * - Persistencia y sincronización del tema (claro / oscuro) entre todas las páginas.
- * - Estado activo de la barra de navegación (pestañas y anclas de sección).
+ * - Estado activo de la barra de navegación (secciones internas y páginas externas).
+ * - Salto exacto a anclas tras el renderizado de KaTeX / uPlot / Plotly (evita desfase).
  * - Limpieza segura de listeners en pagehide.
  */
 
 window.PBRShell = (() => {
   const THEME_KEY = "pbr-theme";
+  const SECTION_IDS = ["simulador", "modelo", "comparacion", "sensibilidad", "optimizacion", "validacion"];
   const listeners = [];
   let observer = null;
+  let suppressSpyUntil = 0;
 
   function getTheme() {
     const attr = document.documentElement.getAttribute("data-theme");
@@ -41,11 +44,16 @@ window.PBRShell = (() => {
     const links = document.querySelectorAll(".nav-links a");
     for (const a of links) {
       const href = a.getAttribute("href") || "";
-      const isMatch = href === targetHref;
+      const isMatch = href === targetHref || href === `index.html${targetHref}`;
       a.classList.toggle("nav-active", isMatch);
       if (isMatch) a.setAttribute("aria-current", "page");
       else a.removeAttribute("aria-current");
     }
+  }
+
+  function isIndexPage() {
+    const path = window.location.pathname.split("/").pop() || "index.html";
+    return path === "" || path === "index.html";
   }
 
   function syncNavFromLocation() {
@@ -58,26 +66,42 @@ window.PBRShell = (() => {
       setActiveNavLink("bitacora.html");
       return;
     }
-    const hash = window.location.hash;
-    const validHashes = ["#simulador", "#modelo", "#comparacion", "#sensibilidad", "#optimizacion", "#validacion"];
-    if (hash && validHashes.includes(hash)) {
-      setActiveNavLink(hash);
+    const hash = window.location.hash.replace(/^#/, "");
+    if (hash && SECTION_IDS.includes(hash)) {
+      setActiveNavLink(`#${hash}`);
     } else {
       setActiveNavLink("#simulador");
     }
   }
 
-  function setupScrollSpy() {
-    const path = window.location.pathname.split("/").pop() || "index.html";
-    if (path !== "" && path !== "index.html") return;
-    if (typeof IntersectionObserver === "undefined") return;
+  // Salta de forma exacta a la sección solicitada una vez que las gráficas tienen altura real
+  function alignToCurrentHash() {
+    if (!isIndexPage()) return;
+    const id = window.location.hash.replace(/^#/, "");
+    if (!id) return;
+    const target = document.getElementById(id);
+    if (!target) return;
 
-    const sectionIds = ["simulador", "modelo", "comparacion", "sensibilidad", "optimizacion", "validacion"];
-    const sections = sectionIds.map((id) => document.getElementById(id)).filter(Boolean);
+    suppressSpyUntil = performance.now() + 800;
+    const topbar = document.querySelector(".topbar");
+    const offset = topbar ? topbar.getBoundingClientRect().height + 24 : 88;
+    const targetY = Math.max(0, target.getBoundingClientRect().top + window.scrollY - offset);
+    window.scrollTo({ top: targetY, behavior: "instant" });
+    document.documentElement.classList.remove("nav-jumping");
+
+    if (SECTION_IDS.includes(id)) {
+      setActiveNavLink(`#${id}`);
+    }
+  }
+
+  function setupScrollSpy() {
+    if (!isIndexPage() || typeof IntersectionObserver === "undefined") return;
+    const sections = SECTION_IDS.map((id) => document.getElementById(id)).filter(Boolean);
     if (sections.length === 0) return;
 
     observer = new IntersectionObserver(
       (entries) => {
+        if (performance.now() < suppressSpyUntil) return;
         const visible = entries
           .filter((e) => e.isIntersecting)
           .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
@@ -85,7 +109,7 @@ window.PBRShell = (() => {
           setActiveNavLink(`#${visible[0].target.id}`);
         }
       },
-      { rootMargin: "-25% 0px -55% 0px", threshold: [0.1, 0.35, 0.6] }
+      { rootMargin: "-20% 0px -60% 0px", threshold: [0.05, 0.25, 0.5] }
     );
     for (const sec of sections) observer.observe(sec);
   }
@@ -100,6 +124,16 @@ window.PBRShell = (() => {
     syncNavFromLocation();
     setupScrollSpy();
 
+    // Evitar desplazamiento errático al hacer clic en anclas internas
+    const navLinks = document.querySelectorAll('.nav-links a[href^="#"]');
+    for (const link of navLinks) {
+      addListener(link, "click", () => {
+        suppressSpyUntil = performance.now() + 700;
+        const href = link.getAttribute("href");
+        if (href) setActiveNavLink(href);
+      });
+    }
+
     const btn = document.getElementById("btn-theme");
     if (btn) {
       addListener(btn, "click", () => {
@@ -108,7 +142,10 @@ window.PBRShell = (() => {
       });
     }
 
-    addListener(window, "hashchange", syncNavFromLocation);
+    addListener(window, "hashchange", () => {
+      syncNavFromLocation();
+      alignToCurrentHash();
+    });
     addListener(window, "pageshow", () => {
       applyTheme(getTheme(), false);
       syncNavFromLocation();
@@ -127,5 +164,5 @@ window.PBRShell = (() => {
     }
   }
 
-  return { init, destroy, getTheme, applyTheme, syncNavFromLocation };
+  return { init, destroy, getTheme, applyTheme, syncNavFromLocation, alignToCurrentHash };
 })();

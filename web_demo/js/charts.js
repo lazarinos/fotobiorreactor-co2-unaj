@@ -195,37 +195,57 @@ window.PBRCharts = (() => {
     }
   }
 
+  function prettySobolLabel(raw) {
+    return String(raw)
+      .replace("I (umol/m2·s)", "I (µmol/m²·s)")
+      .replace("kLa (h^-1)", "kₗa (h⁻¹)");
+  }
+
   function renderSobolCharts(pyData) {
     if (typeof Plotly === "undefined" || !pyData) return;
+    const isLight = document.documentElement.getAttribute("data-theme") === "light";
     const pal = themePalette();
+
+    // Orden canónico idéntico en ambas especies (de arriba a abajo en la gráfica)
+    const canonicalOrder = ["T (°C)", "pH", "I (umol/m2·s)", "kLa (h^-1)", "vvm"];
 
     const configs = [
       {
         elId: "plot-sobol-chlorella",
         rows: pyData.sobol.chlorella,
-        color: pal.chl,
+        s1Color: pal.chl,
+        stColor: isLight ? "rgba(79, 125, 27, 0.34)" : "rgba(139, 195, 74, 0.36)",
+        errColor: isLight ? "#10262B" : "#E8F1F2",
         species: "Chlorella vulgaris",
       },
       {
         elId: "plot-sobol-arthrospira",
         rows: pyData.sobol.arthrospira,
-        color: pal.art,
+        s1Color: pal.art,
+        stColor: isLight ? "rgba(14, 116, 144, 0.34)" : "rgba(38, 166, 201, 0.36)",
+        errColor: isLight ? "#10262B" : "#E8F1F2",
         species: "Arthrospira platensis",
       },
     ];
 
     for (const cfg of configs) {
-      const top = cfg.rows[0];
+      const top = [...cfg.rows].sort((a, b) => b.ST - a.ST)[0];
       const topPct = Math.round(top.ST * 100);
-      const titleMsg = `${top.variable} explica el ${topPct} % de la variación en ${cfg.species}`;
+      const titleMsg = `${prettySobolLabel(top.variable)} explica el ${topPct} % de la variación en ${cfg.species}`;
       const titleNode = document.getElementById(`${cfg.elId}-title`);
       if (titleNode) titleNode.textContent = titleMsg;
 
-      const vars = cfg.rows.map((r) => r.variable).reverse();
-      const s1 = cfg.rows.map((r) => r.S1).reverse();
-      const s1Err = cfg.rows.map((r) => r.S1_conf).reverse();
-      const st = cfg.rows.map((r) => r.ST).reverse();
-      const stErr = cfg.rows.map((r) => r.ST_conf).reverse();
+      const byVar = new Map(cfg.rows.map((r) => [r.variable, r]));
+      const ordered = canonicalOrder
+        .filter((k) => byVar.has(k))
+        .map((k) => byVar.get(k))
+        .reverse();
+
+      const vars = ordered.map((r) => prettySobolLabel(r.variable));
+      const s1 = ordered.map((r) => r.S1);
+      const s1Err = ordered.map((r) => r.S1_conf);
+      const st = ordered.map((r) => r.ST);
+      const stErr = ordered.map((r) => r.ST_conf);
 
       const traces = [
         {
@@ -234,8 +254,8 @@ window.PBRCharts = (() => {
           name: "S₁ (Primer orden)",
           y: vars,
           x: s1,
-          error_x: { type: "data", array: s1Err, color: pal.muted, thickness: 1.2 },
-          marker: { color: cfg.color, opacity: 0.9 },
+          error_x: { type: "data", array: s1Err, color: cfg.errColor, thickness: 1.3 },
+          marker: { color: cfg.s1Color },
         },
         {
           type: "bar",
@@ -243,8 +263,8 @@ window.PBRCharts = (() => {
           name: "Sₜ (Efecto total)",
           y: vars,
           x: st,
-          error_x: { type: "data", array: stErr, color: pal.muted, thickness: 1.2 },
-          marker: { color: pal.carbon, opacity: 0.9 },
+          error_x: { type: "data", array: stErr, color: cfg.errColor, thickness: 1.3 },
+          marker: { color: cfg.stColor, line: { color: cfg.s1Color, width: 1 } },
         },
       ];
 
@@ -253,7 +273,7 @@ window.PBRCharts = (() => {
         paper_bgcolor: pal.paper,
         plot_bgcolor: pal.paper,
         font: { color: pal.text, family: "Inter, sans-serif", size: 12 },
-        margin: { l: 112, r: 20, t: 36, b: 48 },
+        margin: { l: 122, r: 20, t: 36, b: 48 },
         xaxis: {
           title: "Índice de Sobol",
           gridcolor: pal.grid,

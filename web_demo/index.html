@@ -21,7 +21,7 @@
   <!-- Plotly.js (Sobol y superficies 3D) -->
   <script defer src="https://cdn.jsdelivr.net/npm/plotly.js-dist-min@2.35.2/plotly.min.js"></script>
 
-  <script>try{var t=localStorage.getItem("pbr-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);}catch(e){}</script>
+  <script>try{var t=localStorage.getItem("pbr-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);if(location.hash&&location.hash!=="#portada"){document.documentElement.classList.add("nav-jumping");setTimeout(function(){document.documentElement.classList.remove("nav-jumping");},900);}}catch(e){}</script>
   <link rel="stylesheet" href="css/styles.css" />
 </head>
 <body>
@@ -40,6 +40,7 @@
         <a href="#sensibilidad">Sobol</a>
         <a href="#optimizacion">Optimización</a>
         <a href="#validacion">Verificación</a>
+        <span class="nav-sep" aria-hidden="true"></span>
         <a href="estudios.html">Estudios</a>
         <a href="bitacora.html">Bitácora</a>
       </nav>

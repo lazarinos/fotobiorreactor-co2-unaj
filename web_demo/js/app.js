@@ -532,6 +532,11 @@
       runPythonVsJSValidation(window.PBR_PYTHON_DATA);
     }
 
+    // Realinear al ancla solicitada después de renderizar KaTeX, uPlot y Plotly
+    if (window.PBRShell && window.location.hash) {
+      requestAnimationFrame(() => window.PBRShell.alignToCurrentHash());
+    }
+
     if (appRafId !== null) cancelAnimationFrame(appRafId);
     appRafId = requestAnimationFrame(animationLoop);
   }
