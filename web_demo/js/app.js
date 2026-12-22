@@ -22,11 +22,18 @@
     normalizedMode: false,
     playing: true,
     timeIdx: 0,
+    reactorView: "3d",
   };
 
   let simChl = null;
   let simArt = null;
+  let simulationInputs = null;
+  let comparisonRows = [];
+  let verificationSheets = [];
+  let comparisonReferenceDays = null;
+  let comparisonReferenceRows = [];
   let mainReactor = null;
+  let expandedReactor = null;
   let heroReactor = null;
   let microscope = null;
   let lastPlayTs = performance.now();
@@ -36,8 +43,44 @@
 
   const $ = (id) => document.getElementById(id);
 
+  function normalizeControl(value, input, fallback) {
+    if (!Number.isFinite(value)) return fallback;
+    const min = Number(input.min);
+    const max = Number(input.max);
+    const step = Number(input.step);
+    const snapped = min + Math.round((value - min) / step) * step;
+    return Math.max(min, Math.min(max, Number(snapped.toFixed(6))));
+  }
+
   function getActiveSim() {
     return state.activeSpecies === "chlorella" ? simChl : simArt;
+  }
+
+  function mountReactorViews() {
+    const is3d = state.reactorView === "3d";
+    const mainStage = $("reactor-main-stage");
+    const expandedStage = $("reactor-expanded-stage");
+    mainReactor?.destroy();
+    expandedReactor?.destroy();
+    mainStage.dataset.reactorMode = state.reactorView;
+    expandedStage.dataset.reactorMode = state.reactorView;
+
+    if (is3d) {
+      mainReactor = window.PBRReactor3D.createReactor(mainStage);
+      expandedReactor = window.PBRReactor3D.createReactor(expandedStage, {
+        minHeight: 250,
+        maxHeight: 330,
+        heightScale: 0.85,
+      });
+    } else {
+      mainReactor = window.PBRReactorSVG.createReactor(mainStage, { compact: true });
+      expandedReactor = window.PBRReactorSVG.createReactor(expandedStage, { compact: true, annotations: true });
+    }
+    expandedReactor.focusComponent($("expanded-component").value);
+    $("expanded-3d-hint").hidden = !is3d;
+    document.querySelectorAll("[data-reactor-view]").forEach((button) => {
+      button.setAttribute("aria-pressed", String(button.dataset.reactorView === state.reactorView));
+    });
   }
 
   function recomputeAll() {
@@ -53,7 +96,7 @@
         ? state.CT0_mmol / 1000.0
         : SPECIES.arthrospira.CT0_default;
 
-    simChl = simulateRK4("chlorella", {
+    const chlInput = {
       temperature_C: state.activeSpecies === "chlorella" ? state.T : SPECIES.chlorella.T_opt,
       irradiance_umol: state.I,
       pH: state.activeSpecies === "chlorella" ? state.pH : SPECIES.chlorella.pH_opt,
@@ -63,9 +106,9 @@
       pressure_atm: state.pressureAtm,
       duration_days: state.durationDays,
       CT0_override: ct0Chl,
-    });
+    };
 
-    simArt = simulateRK4("arthrospira", {
+    const artInput = {
       temperature_C: state.activeSpecies === "arthrospira" ? state.T : SPECIES.arthrospira.T_opt,
       irradiance_umol: state.I,
       pH: state.activeSpecies === "arthrospira" ? state.pH : SPECIES.arthrospira.pH_opt,
@@ -75,23 +118,31 @@
       pressure_atm: state.pressureAtm,
       duration_days: state.durationDays,
       CT0_override: ct0Art,
-    });
+    };
+    simulationInputs = { chlorella: chlInput, arthrospira: artInput };
+    simChl = simulateRK4("chlorella", chlInput);
+    simArt = simulateRK4("arthrospira", artInput);
 
     if (state.autoKla) {
       state.kLa = estimateKlaFromVvm(state.vvm);
-      $("slider-kla").value = state.kLa.toFixed(1);
     }
+    const klaSlider = $("slider-kla");
+    klaSlider.max = String(Math.max(Number($("num-kla").max), state.kLa));
+    klaSlider.step = state.autoKla ? "any" : $("num-kla").step;
+    klaSlider.value = String(state.kLa);
 
     const maxIdx = Math.max(0, simChl.series.X.length - 1);
     if (state.timeIdx > maxIdx) state.timeIdx = maxIdx;
     $("slider-time").max = String(maxIdx);
     $("slider-time").value = String(state.timeIdx);
+    if ($("expanded-time")) $("expanded-time").max = String(maxIdx);
 
     syncControlReadouts();
     window.PBRCharts.renderRealtimeCurves(simChl, simArt, state.timeIdx);
     updateFrameVisuals();
     updateKPIs();
     updateComparisonTable();
+    window.PBRAnalysis.updateInputs();
   }
 
   function syncControlReadouts() {
@@ -127,7 +178,9 @@
     const c = active.constants;
     const ugCmS = superficialGasVelocityCmS(state.vvm);
 
-    $("time-readout").textContent = `Día ${curDay.toFixed(2)} / ${state.durationDays.toFixed(2)}`;
+    const timeLabel = `Día ${curDay.toFixed(2)} / ${state.durationDays.toFixed(2)}`;
+    $("time-readout").textContent = timeLabel;
+    $("slider-time").setAttribute("aria-valuetext", timeLabel);
     if ($("telem-caption")) {
       const spShort = state.activeSpecies === "chlorella" ? "Chlorella" : "Arthrospira";
       $("telem-caption").textContent = `Estado actual · ${spShort} (t = ${curDay.toFixed(1)} d)`;
@@ -138,7 +191,7 @@
     $("telem-ug").innerHTML = `${ugCmS.toFixed(2)} <small class="telem-unit">cm/s</small>`;
 
     if (mainReactor) {
-      mainReactor.update({
+      const reactorState = {
         speciesKey: state.activeSpecies,
         biomass: curX,
         vvm: state.vvm,
@@ -148,8 +201,21 @@
         pressureAtm: state.pressureAtm,
         fT: c.fT,
         fpH: c.fpH,
-      });
+      };
+      mainReactor.update(reactorState);
+      if (expandedReactor) expandedReactor.update(reactorState);
     }
+    const expandedSpecies = $("expanded-species");
+    if (expandedSpecies) expandedSpecies.textContent = getActiveSim().species.name;
+    if ($("expanded-x")) $("expanded-x").textContent = `${curX.toFixed(3)} g/L`;
+    if ($("expanded-ct")) $("expanded-ct").textContent = `${curCT.toFixed(3)} mmol/L`;
+    if ($("expanded-mu")) $("expanded-mu").textContent = `${curMu.toFixed(4)} h⁻¹`;
+    if ($("expanded-vvm")) $("expanded-vvm").textContent = `${state.vvm.toFixed(2)} vvm`;
+    if ($("expanded-time")) {
+      $("expanded-time").value = String(state.timeIdx);
+      $("expanded-time").setAttribute("aria-valuetext", timeLabel);
+    }
+    if ($("expanded-time-readout")) $("expanded-time-readout").textContent = timeLabel;
     if (microscope) {
       microscope.update({
         speciesKey: state.activeSpecies,
@@ -221,9 +287,13 @@
     $("kpi-es").textContent = `Específico: ${Number.isFinite(s.specificEnergy) ? s.specificEnergy.toFixed(3) : "—"} kWh/g CO₂`;
 
     const warnings = [];
-    if (s.ugCmS < 0.48) {
+    if (state.durationDays > 15 || state.co2ppm > 2000 || state.T < 20 || state.T > 35 ||
+        state.I < 50 || state.I > 250 || state.pH < sp.pH_bounds[0] || state.pH > sp.pH_bounds[1]) {
+      warnings.push("Escenario de exploración fuera de las condiciones de referencia. Interpreta los resultados como proyecciones del modelo.");
+    }
+    if (s.ugCmS < 0.48 || s.ugCmS > 4.8) {
       warnings.push(
-        `Régimen hidrodinámico: U_g = ${s.ugCmS.toFixed(2)} cm/s se encuentra por debajo del rango validado (0.48–4.8 cm/s) para columnas de 10 × 100 cm.`
+        `Régimen hidrodinámico: U_g = ${s.ugCmS.toFixed(2)} cm/s está fuera del rango de referencia de 0.48 a 4.8 cm/s.`
       );
     }
     if (s.etaCO2_pct > 30.0) {
@@ -240,61 +310,116 @@
     }
   }
 
+  function referenceComparisonRows(days) {
+    if (comparisonReferenceDays === days) return comparisonReferenceRows;
+    const scenarios = [
+      {
+        label: `Adaptado al medio (Juliaca 0.62 atm, 425 ppm, ${days} d)`,
+        pressure_atm: 0.62,
+      },
+      {
+        label: `Normalizado (mismo Cᵀ⁰ = 1.0 mmol/L, Juliaca 0.62 atm, ${days} d)`,
+        pressure_atm: 0.62,
+        CT0_override: 0.001,
+      },
+      {
+        label: `Referencia a nivel del mar (1.00 atm, 425 ppm, ${days} d)`,
+        pressure_atm: 1.00,
+      },
+    ];
+    comparisonReferenceRows = scenarios.map(({ label, ...overrides }) => {
+      const base = { irradiance_umol: 120, vvm: 0.20, co2_ppm: 425, duration_days: days, ...overrides };
+      const inputs = {
+        chlorella: { ...base, temperature_C: 26, pH: 7.5 },
+        arthrospira: { ...base, temperature_C: 30, pH: 9.5 },
+      };
+      return {
+        label,
+        inputs,
+        c: simulateRK4("chlorella", inputs.chlorella),
+        a: simulateRK4("arthrospira", inputs.arthrospira),
+      };
+    });
+    comparisonReferenceDays = days;
+    return comparisonReferenceRows;
+  }
+
   function updateComparisonTable() {
     const tbody = $("comparison-tbody");
     if (!tbody) return;
-    const cases = [
+    comparisonRows = [
       {
-        label: `Adaptado al medio (Juliaca 0.62 atm, 425 ppm, ${state.durationDays} d)`,
-        c: simulateRK4("chlorella", { temperature_C: 26, irradiance_umol: 120, pH: 7.5, vvm: 0.20, co2_ppm: 425, pressure_atm: 0.62, duration_days: state.durationDays }),
-        a: simulateRK4("arthrospira", { temperature_C: 30, irradiance_umol: 120, pH: 9.5, vvm: 0.20, co2_ppm: 425, pressure_atm: 0.62, duration_days: state.durationDays }),
+        label: `Simulación actual (${state.pressureAtm.toFixed(2)} atm, ${state.co2ppm} ppm, ${state.durationDays} d)`,
+        inputs: simulationInputs,
+        c: simChl,
+        a: simArt,
+        live: true,
       },
-      {
-        label: `Normalizado (mismo Cᵀ⁰ = 1.0 mmol/L, Juliaca 0.62 atm, ${state.durationDays} d)`,
-        c: simulateRK4("chlorella", { temperature_C: 26, irradiance_umol: 120, pH: 7.5, vvm: 0.20, co2_ppm: 425, pressure_atm: 0.62, CT0_override: 0.001, duration_days: state.durationDays }),
-        a: simulateRK4("arthrospira", { temperature_C: 30, irradiance_umol: 120, pH: 9.5, vvm: 0.20, co2_ppm: 425, pressure_atm: 0.62, CT0_override: 0.001, duration_days: state.durationDays }),
-      },
-      {
-        label: `Referencia a nivel del mar (1.00 atm, 425 ppm, ${state.durationDays} d)`,
-        c: simulateRK4("chlorella", { temperature_C: 26, irradiance_umol: 120, pH: 7.5, vvm: 0.20, co2_ppm: 425, pressure_atm: 1.00, duration_days: state.durationDays }),
-        a: simulateRK4("arthrospira", { temperature_C: 30, irradiance_umol: 120, pH: 9.5, vvm: 0.20, co2_ppm: 425, pressure_atm: 1.00, duration_days: state.durationDays }),
-      },
+      ...referenceComparisonRows(state.durationDays),
     ];
+    const formatEnergy = (value) => Number.isFinite(value) ? value.toFixed(3) : "—";
 
-    tbody.innerHTML = cases
+    tbody.innerHTML = comparisonRows
       .map(
         (row) => `
-      <tr>
+      <tr${row.live ? ' class="comparison-live"' : ""}>
         <td>${row.label}</td>
         <td class="mono val-chl">${row.c.summary.Xf.toFixed(4)}</td>
         <td class="mono val-art">${row.a.summary.Xf.toFixed(4)}</td>
         <td class="mono val-chl">${row.c.summary.co2EqBiomass_g_L.toFixed(4)}</td>
         <td class="mono val-art">${row.a.summary.co2EqBiomass_g_L.toFixed(4)}</td>
         <td class="mono">${row.c.summary.co2AtmFixed_g_L.toFixed(4)} / ${row.a.summary.co2AtmFixed_g_L.toFixed(4)}</td>
-        <td class="mono">${row.c.summary.specificEnergy.toFixed(3)} / ${row.a.summary.specificEnergy.toFixed(3)}</td>
+        <td class="mono">${formatEnergy(row.c.summary.specificEnergy)} / ${formatEnergy(row.a.summary.specificEnergy)}</td>
       </tr>`
       )
       .join("");
   }
 
-  function populateOptimizationTable(pyData) {
-    const tbody = $("opt-tbody");
-    if (!tbody || !pyData) return;
-    tbody.innerHTML = pyData.optimization
-      .map(
-        (o) => `
-      <tr>
-        <td>${o.species_name}</td>
-        <td>${o.mode}</td>
-        <td class="mono">${o.optimal_T_C.toFixed(2)} °C</td>
-        <td class="mono">${o.optimal_I_umol.toFixed(1)}</td>
-        <td class="mono">${o.optimal_pH.toFixed(2)}</td>
-        <td class="mono">${o.optimal_vvm.toFixed(2)}</td>
-        <td class="mono">${o.co2_eq_biomass_g_L.toFixed(4)} g/L</td>
-        <td class="mono">${o.specific_energy_kWh_per_g_co2.toFixed(4)} kWh/g</td>
-      </tr>`
-      )
-      .join("");
+  function analysisScenario() {
+    return {
+      duration_days: state.durationDays,
+      pressure_atm: state.pressureAtm,
+      co2_ppm: state.co2ppm,
+      chlorella_ct0_mmol_L: simChl.summary.CT0 * 1000,
+      arthrospira_ct0_mmol_L: simArt.summary.CT0 * 1000,
+    };
+  }
+
+  function simulationSheets() {
+    const xlsx = window.PBRWorkbook;
+    return [
+      xlsx.records("Condiciones de simulación", [simChl, simArt].map((sim) =>
+        xlsx.conditions(sim, simulationInputs[sim.species.key]),
+      )),
+      xlsx.records("Indicadores de simulación", [simChl, simArt].map(xlsx.indicators)),
+      xlsx.series("Serie Chlorella", simChl),
+      xlsx.series("Serie Arthrospira", simArt),
+    ];
+  }
+
+  function comparisonSheets() {
+    const xlsx = window.PBRWorkbook;
+    return [xlsx.records("Comparación de escenarios", comparisonRows.flatMap((row) =>
+      [row.c, row.a].map((sim) => ({
+        Escenario: row.label,
+        ...xlsx.conditions(sim, row.inputs[sim.species.key]),
+        ...xlsx.indicators(sim),
+      })),
+    ))];
+  }
+
+  function bindDownloads() {
+    const bind = (id, filename, build) => window.PBRWorkbook.bind($(id), filename, build);
+    bind("btn-excel-all", "fotobiorreactor_resultados", () => [
+      ...simulationSheets(), ...comparisonSheets(), ...window.PBRAnalysis.sheets("all"), ...verificationSheets,
+    ]);
+    for (const id of ["btn-excel-simulation", "btn-excel-expanded", "btn-excel-sobol-simulation", "btn-excel-optimization-simulation"]) {
+      bind(id, "fotobiorreactor_simulacion", simulationSheets);
+    }
+    bind("btn-excel-comparison", "fotobiorreactor_comparacion", comparisonSheets);
+    bind("btn-excel-sobol", "fotobiorreactor_sobol", () => window.PBRAnalysis.sheets("sobol"));
+    bind("btn-excel-optimization", "fotobiorreactor_optimizacion", () => window.PBRAnalysis.sheets("optimization"));
+    bind("btn-excel-verification", "fotobiorreactor_verificacion", () => verificationSheets);
   }
 
   function runPythonVsJSValidation(pyData) {
@@ -317,6 +442,28 @@
 
     const errChl = maxRelErrPct(pyChl.X, jsChl.series.X);
     const errArt = maxRelErrPct(pyArt.X, jsArt.series.X);
+    const { records } = window.PBRWorkbook;
+    const verificationTable = Array.from($("verification-cases").rows, (row, index) =>
+      Array.from(row.cells, (cell, col) => index === 0 || col === 0
+        ? cell.textContent.trim()
+        : Number.parseFloat(cell.textContent)),
+    );
+    verificationSheets = [
+      records("Verificación de referencia", [
+        [jsChl, pyChl, errChl], [jsArt, pyArt, errArt],
+      ].map(([sim, py, err]) => ({
+        ...window.PBRWorkbook.conditions(sim, py.conditions),
+        "Discrepancia máxima de biomasa (%)": err, "Balance JS (mol/L)": sim.summary.massBalanceErr,
+      }))),
+      {
+        name: "Series de verificación",
+        rows: [
+          ["Días", "Chlorella Python (g/L)", "Chlorella JS (g/L)", "Arthrospira Python (g/L)", "Arthrospira JS (g/L)"],
+          ...pyChl.t_days.map((t, i) => [t, pyChl.X[i], jsChl.series.X[i], pyArt.X[i], jsArt.series.X[i]]),
+        ],
+      },
+      { name: "Casos de verificación", rows: verificationTable },
+    ];
 
     function fmtSci(val) {
       if (!Number.isFinite(val) || val === 0) return "0";
@@ -355,8 +502,6 @@
       state.pH = SPECIES.chlorella.pH_opt;
       if (!state.normalizedMode) state.CT0_mmol = SPECIES.chlorella.CT0_default * 1000;
       $("slider-t").value = state.T;
-      $("slider-ph").min = "6.5";
-      $("slider-ph").max = "8.5";
       $("slider-ph").value = state.pH;
       $("slider-ct0").value = state.CT0_mmol;
       setActiveToggle("btn-sp-chl", true);
@@ -370,8 +515,6 @@
       state.pH = SPECIES.arthrospira.pH_opt;
       if (!state.normalizedMode) state.CT0_mmol = SPECIES.arthrospira.CT0_default * 1000;
       $("slider-t").value = state.T;
-      $("slider-ph").min = "8.5";
-      $("slider-ph").max = "10.5";
       $("slider-ph").value = state.pH;
       $("slider-ct0").value = state.CT0_mmol;
       setActiveToggle("btn-sp-art", true);
@@ -409,30 +552,48 @@
       recomputeAll();
     });
 
+    const durationInput = $("num-days");
+    const durationSlider = $("slider-days");
+    const applyDuration = (value) => {
+      const days = Number.isFinite(value)
+        ? Math.max(Number(durationInput.min), Math.min(Number(durationInput.max), Math.round(value)))
+        : state.durationDays;
+      durationInput.value = durationSlider.value = String(days);
+      if (days === state.durationDays) return;
+      state.durationDays = days;
+      recomputeAll();
+    };
+    durationInput.addEventListener("change", () => applyDuration(durationInput.valueAsNumber));
+    durationInput.addEventListener("keydown", (event) => {
+      if (event.key !== "Enter") return;
+      event.preventDefault();
+      applyDuration(durationInput.valueAsNumber);
+    });
+    durationSlider.addEventListener("input", () => applyDuration(durationSlider.valueAsNumber));
+
     const controlMap = [
-      ["slider-days", "num-days", "durationDays", 1, 60],
-      ["slider-t", "num-t", "T", 15, 42],
-      ["slider-ph", "num-ph", "pH", 5.5, 11.0],
-      ["slider-i", "num-i", "I", 10, 600],
-      ["slider-vvm", "num-vvm", "vvm", 0.05, 3.0],
-      ["slider-kla", "num-kla", "kLa", 0.5, 120],
-      ["slider-co2", "num-co2", "co2ppm", 200, 50000],
-      ["slider-patm", "num-patm", "pressureAtm", 0.5, 1.2],
-      ["slider-ct0", "num-ct0", "CT0_mmol", 0.05, 200],
+      ["slider-t", "num-t", "T", 1],
+      ["slider-ph", "num-ph", "pH", 2],
+      ["slider-i", "num-i", "I", 0],
+      ["slider-vvm", "num-vvm", "vvm", 2],
+      ["slider-kla", "num-kla", "kLa", 1],
+      ["slider-co2", "num-co2", "co2ppm", 0],
+      ["slider-patm", "num-patm", "pressureAtm", 2],
+      ["slider-ct0", "num-ct0", "CT0_mmol", 2],
     ];
-    for (const [sliderId, numId, prop, minV, maxV] of controlMap) {
-      const applyVal = (raw, syncNumBack = false) => {
-        const parsed = parseFloat(raw);
-        if (!Number.isFinite(parsed)) return;
-        const clamped = Math.max(minV, Math.min(maxV, parsed));
-        state[prop] = prop === "durationDays" ? Math.round(clamped) : clamped;
-        const sl = $(sliderId);
-        if (sl) sl.value = String(Math.max(parseFloat(sl.min), Math.min(parseFloat(sl.max), state[prop])));
-        if (syncNumBack && $(numId)) {
-          $(numId).value = prop === "durationDays" || prop === "I" || prop === "co2ppm"
-            ? String(state[prop])
-            : state[prop].toFixed(prop === "T" || prop === "kLa" ? 1 : 2);
-        }
+    for (const [sliderId, numId, prop, decimals] of controlMap) {
+      const slider = $(sliderId);
+      const input = $(numId);
+      slider.min = input.min;
+      slider.max = input.max;
+      slider.step = input.step;
+      slider.value = input.value;
+      const applyVal = (value) => {
+        const next = normalizeControl(value, input, state[prop]);
+        input.value = next.toFixed(decimals);
+        slider.value = String(next);
+        if (next === state[prop]) return;
+        state[prop] = next;
         if (prop === "CT0_mmol") {
           state.normalizedMode = false;
           setActiveToggle("btn-normalized", false);
@@ -443,18 +604,69 @@
         }
         recomputeAll();
       };
-      if ($(sliderId)) $(sliderId).addEventListener("input", (e) => applyVal(e.target.value, false));
-      if ($(numId)) $(numId).addEventListener("change", (e) => applyVal(e.target.value, true));
+      slider.addEventListener("input", () => applyVal(slider.valueAsNumber));
+      input.addEventListener("change", () => applyVal(input.valueAsNumber));
+      input.addEventListener("keydown", (event) => {
+        if (event.key !== "Enter") return;
+        event.preventDefault();
+        applyVal(input.valueAsNumber);
+      });
     }
 
     $("chk-auto-kla").addEventListener("change", (e) => {
       state.autoKla = e.target.checked;
+      if (!state.autoKla) state.kLa = normalizeControl(state.kLa, $("num-kla"), 32);
       recomputeAll();
     });
 
     $("btn-play").addEventListener("click", () => {
       state.playing = !state.playing;
       $("btn-play").textContent = state.playing ? "Pausar" : "Reproducir";
+      if ($("expanded-play")) $("expanded-play").textContent = $("btn-play").textContent;
+    });
+
+    const simulationModal = $("simulation-modal");
+    document.querySelectorAll("[data-reactor-view]").forEach((button) => {
+      button.addEventListener("click", () => {
+        const view = button.dataset.reactorView;
+        if (view === state.reactorView) return;
+        state.reactorView = view;
+        mountReactorViews();
+        updateFrameVisuals();
+      });
+    });
+    $("btn-open-expanded").addEventListener("click", () => {
+      simulationModal.showModal();
+      $("expanded-play").textContent = state.playing ? "Pausar" : "Reproducir";
+      if (expandedReactor && expandedReactor.resize) expandedReactor.resize();
+      window.PBRCharts.renderRealtimeCurves(simChl, simArt, state.timeIdx);
+      requestAnimationFrame(() => window.PBRCharts.resizeCharts());
+    });
+    $("btn-close-expanded").addEventListener("click", () => simulationModal.close());
+    simulationModal.addEventListener("click", (event) => {
+      if (event.target === simulationModal) simulationModal.close();
+    });
+    $("expanded-play").addEventListener("click", () => $("btn-play").click());
+    $("expanded-time").addEventListener("input", (event) => {
+      $("slider-time").value = event.target.value;
+      $("slider-time").dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    const componentNotes = {
+      all: "Se muestran los siete componentes de la columna.",
+      glass: "Pared transparente que contiene el medio y permite observar el cultivo.",
+      medium: "Líquido de cultivo; el nivel representado corresponde al 80 % útil.",
+      bubbles: "Burbujas ascendentes que representan el gas y la transferencia de CO₂.",
+      algae: "Microalgas suspendidas que forman la biomasa del cultivo.",
+      sparger: "Difusor inferior que distribuye el gas en burbujas.",
+      outlet: "Salida superior para el gas de cabeza y el oxígeno producido.",
+      light: "Iluminación PAR que aporta energía para la fotosíntesis.",
+    };
+    $("expanded-component").addEventListener("change", (event) => {
+      const component = event.target.value;
+      if (expandedReactor) expandedReactor.focusComponent(component);
+      $("expanded-component-note").textContent = component
+        ? componentNotes[component]
+        : "Elige un componente para señalarlo en la columna.";
     });
 
     $("btn-reset-time").addEventListener("click", () => {
@@ -466,6 +678,7 @@
     $("slider-time").addEventListener("input", (e) => {
       state.playing = false;
       $("btn-play").textContent = "Reproducir";
+      if ($("expanded-play")) $("expanded-play").textContent = "Reproducir";
       state.timeIdx = parseInt(e.target.value, 10);
       updateFrameVisuals();
     });
@@ -514,16 +727,15 @@
       window.PBRShell.init({
         onThemeChange: () => {
           recomputeAll();
+          window.PBRAnalysis.show();
           if (window.PBR_PYTHON_DATA) {
-            window.PBRCharts.renderSobolCharts(window.PBR_PYTHON_DATA);
-            window.PBRCharts.renderOptimizationSurfaces(window.PBR_PYTHON_DATA);
             runPythonVsJSValidation(window.PBR_PYTHON_DATA);
           }
         },
       });
     }
 
-    mainReactor = window.PBRReactorSVG.createReactor($("reactor-main-stage"), { compact: false });
+    mountReactorViews();
     const heroStage = $("hero-reactor-stage");
     if (heroStage && window.PBRReactorSVG) {
       heroReactor = window.PBRReactorSVG.createReactor(heroStage, { compact: true });
@@ -536,22 +748,9 @@
     window.PBREquations.mount();
     bindEvents();
     recomputeAll();
-
-    let surfacesRendered = false;
-    let surfacesObserver = null;
-    const renderSurfacesOnce = () => {
-      if (surfacesRendered || !window.PBR_PYTHON_DATA) return;
-      surfacesRendered = true;
-      if (surfacesObserver) {
-        surfacesObserver.disconnect();
-        surfacesObserver = null;
-      }
-      window.PBRCharts.renderOptimizationSurfaces(window.PBR_PYTHON_DATA);
-    };
-
+    window.PBRAnalysis.init(analysisScenario);
+    bindDownloads();
     if (window.PBR_PYTHON_DATA) {
-      window.PBRCharts.renderSobolCharts(window.PBR_PYTHON_DATA);
-      populateOptimizationTable(window.PBR_PYTHON_DATA);
       runPythonVsJSValidation(window.PBR_PYTHON_DATA);
     }
 
@@ -559,23 +758,6 @@
     if (window.PBRShell && window.location.hash) {
       window.PBRShell.alignToCurrentHash();
       document.documentElement.style.scrollBehavior = "";
-    }
-
-    if (window.PBR_PYTHON_DATA) {
-      if (window.location.hash === "#optimizacion") {
-        // Renderizar WebGL en el siguiente frame para mostrar la sección instantáneamente
-        requestAnimationFrame(() => renderSurfacesOnce());
-      } else if (typeof IntersectionObserver !== "undefined" && $("optimizacion")) {
-        surfacesObserver = new IntersectionObserver(
-          (entries) => {
-            if (entries.some((e) => e.isIntersecting)) renderSurfacesOnce();
-          },
-          { rootMargin: "350px 0px" }
-        );
-        surfacesObserver.observe($("optimizacion"));
-      } else {
-        setTimeout(renderSurfacesOnce, 250);
-      }
     }
 
     if (appRafId !== null) cancelAnimationFrame(appRafId);
@@ -592,8 +774,10 @@
       resizeTimer = null;
     }
     if (mainReactor && mainReactor.destroy) mainReactor.destroy();
+    if (expandedReactor && expandedReactor.destroy) expandedReactor.destroy();
     if (heroReactor && heroReactor.destroy) heroReactor.destroy();
     if (microscope && microscope.destroy) microscope.destroy();
+    window.PBRAnalysis.destroy();
     if (window.PBRCharts && window.PBRCharts.destroy) window.PBRCharts.destroy();
   }
 

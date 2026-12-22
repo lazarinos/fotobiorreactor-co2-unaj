@@ -143,9 +143,18 @@
         <div class="toolbar-group">
           <button id="btn-play" class="btn btn-primary" type="button">Pausar</button>
           <button id="btn-reset-time" class="btn" type="button" title="Regresar el cursor temporal a t = 0">t = 0</button>
-          <input id="slider-time" type="range" min="0" max="120" value="0" style="width: 112px;" aria-label="Cursor de tiempo en horas" />
+          <input id="slider-time" type="range" min="0" max="120" value="0" style="width: 112px;" aria-label="Tiempo de la simulación" />
           <span id="time-readout" class="time-readout">Día 0.00 / 5.00</span>
         </div>
+      </div>
+      <div class="analysis-actions">
+        <div class="export-actions">
+          <button id="btn-simulation-run" class="btn btn-primary" type="button">Analizar ajustes actuales</button>
+          <button id="btn-excel-simulation" class="btn" type="button">Descargar Excel de la simulación</button>
+          <button id="btn-excel-all" class="btn" type="button">Excel de todos los resultados</button>
+          <a id="simulation-analysis-results" href="#sensibilidad" hidden>Ver resultados de Sobol y Optimización</a>
+        </div>
+        <p id="simulation-analysis-status" class="control-hint analysis-status" role="status"></p>
       </div>
 
       <div class="sim-layout">
@@ -156,11 +165,12 @@
             <div class="control-head">
               <label for="num-days">Duración</label>
               <span class="control-num-wrap">
-                <input id="num-days" class="control-num" type="number" min="1" max="60" step="1" value="5" aria-label="Duración en días" />
+                <input id="num-days" class="control-num" type="number" min="1" max="60" step="1" value="5" inputmode="numeric" aria-label="Duración en días" aria-describedby="hint-days" />
                 <span class="control-unit">días</span>
               </span>
             </div>
-            <input id="slider-days" type="range" min="1" max="30" step="1" value="5" aria-label="Deslizador de duración en días" />
+            <input id="slider-days" type="range" min="1" max="60" step="1" value="5" aria-label="Deslizador de duración en días" />
+            <div id="hint-days" class="control-hint">Escribe de 1 a 60 días y presiona Enter.</div>
           </div>
           <div class="control-group">
             <div class="control-head">
@@ -245,7 +255,7 @@
             <div class="control-head">
               <label for="num-ct0">C<sub>T0</sub> inicial</label>
               <span class="control-num-wrap">
-                <input id="num-ct0" class="control-num" type="number" min="0.05" max="200" step="0.10" value="0.20" aria-label="Carbono inicial en mmol por litro" />
+                <input id="num-ct0" class="control-num" type="number" min="0.05" max="200" step="0.05" value="0.20" aria-label="Carbono inicial en mmol por litro" />
                 <span class="control-unit">mmol/L</span>
               </span>
             </div>
@@ -253,13 +263,26 @@
           </div>
         </aside>
 
-        <!-- Centro: Reactor SVG animado con microalgas -->
+        <!-- Centro: reactor animado -->
         <div class="card reactor-stage">
           <div style="width:100%;">
-            <h3 class="card-title">Columna de burbujeo</h3>
-            <p class="card-subtitle">0.10 m × 1.00 m · 80 % volumen útil</p>
+            <div class="reactor-card-heading">
+              <div>
+                <h3 class="card-title">Columna de burbujeo</h3>
+                <p class="card-subtitle">0.10 m × 1.00 m · 80 % volumen útil</p>
+              </div>
+              <div class="reactor-view-actions">
+                <div class="reactor-view-toggle" role="group" aria-label="Vista del reactor">
+                  <button class="btn" type="button" data-reactor-view="2d" aria-pressed="false">2D</button>
+                  <button class="btn" type="button" data-reactor-view="3d" aria-pressed="true">3D</button>
+                </div>
+                <button id="btn-open-expanded" class="btn btn-expand" type="button" aria-haspopup="dialog" aria-controls="simulation-modal">
+                  <span aria-hidden="true">⛶</span> Ampliar simulación
+                </button>
+              </div>
+            </div>
           </div>
-          <div id="reactor-main-stage" class="reactor-svg-wrap"></div>
+          <div id="reactor-main-stage" class="reactor-3d-wrap"></div>
           <div id="telem-caption" class="telem-caption">Estado actual · Chlorella (t = 0.0 d)</div>
           <div class="reactor-telemetry">
             <div class="telem-box"><span>Biomasa X(t)</span><strong id="telem-x">0.100 <small class="telem-unit">g/L</small></strong></div>
@@ -293,6 +316,68 @@
           </div>
         </div>
       </div>
+
+      <dialog id="simulation-modal" class="simulation-modal" aria-labelledby="simulation-modal-title">
+        <div class="simulation-modal-shell">
+          <header class="simulation-modal-header">
+            <div>
+              <p class="eyebrow">VISTA AMPLIADA · SIMULACIÓN EN TIEMPO REAL</p>
+              <h2 id="simulation-modal-title">Fotobiorreactor y curvas del proceso</h2>
+              <p>La especie, parámetros, tiempo y gráficas permanecen sincronizados con el simulador principal.</p>
+            </div>
+            <button id="btn-close-expanded" class="btn btn-icon modal-close" type="button" aria-label="Cerrar simulación ampliada">×</button>
+          </header>
+          <div class="component-toolbar">
+            <div class="reactor-view-toggle" role="group" aria-label="Vista del reactor ampliado">
+              <button class="btn" type="button" data-reactor-view="2d" aria-pressed="false">2D</button>
+              <button class="btn" type="button" data-reactor-view="3d" aria-pressed="true">3D</button>
+            </div>
+            <label for="expanded-component">Señalar componente</label>
+            <select id="expanded-component">
+              <option value="">Selecciona un componente…</option>
+              <option value="all">Todos los componentes</option>
+              <option value="glass">Pared de vidrio</option>
+              <option value="medium">Medio de cultivo</option>
+              <option value="bubbles">Burbujas de gas</option>
+              <option value="algae">Microalgas</option>
+              <option value="sparger">Difusor de gas</option>
+              <option value="outlet">Salida de oxígeno</option>
+              <option value="light">Iluminación PAR</option>
+            </select>
+            <output id="expanded-component-note" aria-live="polite">Elige un componente para señalarlo en la columna.</output>
+          </div>
+          <div class="simulation-modal-grid">
+            <section class="expanded-reactor-panel" aria-label="Fotobiorreactor animado ampliado">
+              <div class="expanded-reactor-title">
+                <h3>Columna de burbujeo</h3>
+                <span id="expanded-species" class="status-pill">Chlorella vulgaris</span>
+              </div>
+              <div id="reactor-expanded-stage" class="reactor-3d-wrap reactor-3d-expanded"></div>
+              <div class="expanded-readouts">
+                <div><span>Biomasa</span><strong id="expanded-x">0.100 g/L</strong></div>
+                <div><span>Carbono C<sub>T</sub></span><strong id="expanded-ct">0.200 mmol/L</strong></div>
+                <div><span>Crecimiento μ</span><strong id="expanded-mu">0.0000 h⁻¹</strong></div>
+                <div><span>Aireación</span><strong id="expanded-vvm">0.20 vvm</strong></div>
+              </div>
+            </section>
+            <section class="expanded-charts" aria-label="Gráficas de la simulación">
+              <article class="expanded-chart-card"><h3>Biomasa X(t)</h3><p>Chlorella y Arthrospira</p><div id="expanded-chart-biomass" class="uplot-wrap"></div></article>
+              <article class="expanded-chart-card"><h3>Carbono inorgánico C<sub>T</sub>(t)</h3><p>Reserva disuelta</p><div id="expanded-chart-ct" class="uplot-wrap"></div></article>
+              <article class="expanded-chart-card"><h3>CO₂ transferido M<sub>atm</sub>(t)</h3><p>Acumulado desde la fase gaseosa</p><div id="expanded-chart-matm" class="uplot-wrap"></div></article>
+              <article class="expanded-chart-card"><h3>Velocidad específica μ(t)</h3><p>Respuesta cinética</p><div id="expanded-chart-mu" class="uplot-wrap"></div></article>
+            </section>
+          </div>
+          <footer class="expanded-transport">
+            <div class="export-actions">
+              <button id="expanded-play" class="btn btn-primary" type="button">Pausar</button>
+              <button id="btn-excel-expanded" class="btn" type="button">Excel de la simulación</button>
+            </div>
+            <span id="expanded-time-readout" class="mono">Día 0.00 / 5.00</span>
+            <input id="expanded-time" type="range" min="0" max="100" value="0" aria-label="Tiempo de la simulación ampliada" />
+            <span id="expanded-3d-hint">Arrastra el reactor para girarlo · usa +/− o la rueda para acercar</span>
+          </footer>
+        </div>
+      </dialog>
 
       <!-- Vista microscópica + factores limitantes -->
       <div class="card bio-strip" aria-label="Vista microscópica del cultivo y factores limitantes">
@@ -418,21 +503,21 @@
             </tr>
           </thead>
           <tbody>
-            <tr><td>CO<sub>2</sub> atmosférico</td><td class="mono">425</td><td>ppm</td><td>NOAA Global Monitoring Lab (media 2025: 425.62 ± 0.05 ppm)</td><td><span class="badge badge-bib">bibliográfico</span></td></tr>
-            <tr><td>Constante de Henry H<sub>cp</sub> (25 °C)</td><td class="mono">0.034 (2300 K)</td><td>mol/(L·atm)</td><td>Burkholder et al. (2019); compilación Sander / NIST</td><td><span class="badge badge-bib">bibliográfico</span></td></tr>
-            <tr><td>Presión atmosférica Juliaca</td><td class="mono">0.62</td><td>atm</td><td>Atmósfera estándar a 3 826 m s. n. m. (estación SPJL)</td><td><span class="badge badge-bib">bibliográfico</span></td></tr>
-            <tr><td>pK<sub>a1</sub> / pK<sub>a2</sub> (25 °C)</td><td class="mono">6.35 / 10.33</td><td>adim.</td><td>Equilibrio carbonato en agua dulce (referencia estándar)</td><td><span class="badge badge-bib">bibliográfico</span></td></tr>
+            <tr><td>CO<sub>2</sub> atmosférico</td><td class="mono">425</td><td>ppm</td><td>NOAA Global Monitoring Lab (media 2025: 425.62 ± 0.05 ppm)</td><td><a class="badge badge-bib" href="#ref-co2" aria-label="Referencia bibliográfica del CO₂ atmosférico">bibliográfico ↗</a></td></tr>
+            <tr><td>Constante de Henry H<sub>cp</sub> (25 °C)</td><td class="mono">0.034 (2300 K)</td><td>mol/(L·atm)</td><td>Burkholder et al. (2019) y compilación Sander / NIST</td><td><a class="badge badge-bib" href="#ref-henry" aria-label="Referencia bibliográfica de la constante de Henry">bibliográfico ↗</a></td></tr>
+            <tr><td>Presión atmosférica Juliaca</td><td class="mono">0.62</td><td>atm</td><td>Atmósfera estándar a 3 826 m s. n. m. (estación SPJL)</td><td><a class="badge badge-bib" href="#ref-presion" aria-label="Referencia de la presión atmosférica en Juliaca">bibliográfico ↗</a></td></tr>
+            <tr><td>pK<sub>a1</sub> / pK<sub>a2</sub> (25 °C)</td><td class="mono">6.35 / 10.33</td><td>adim.</td><td>Equilibrio carbonato en agua dulce (referencia estándar)</td><td><a class="badge badge-bib" href="#ref-carbonato" aria-label="Referencia bibliográfica de los pKa del carbonato">bibliográfico ↗</a></td></tr>
             <tr><td>X<sub>0</sub> — biomasa inicial</td><td class="mono">0.10</td><td>g/L</td><td>Condición inicial de inoculación del proyecto formativo</td><td><span class="badge badge-sup">supuesto</span></td></tr>
-            <tr><td>μ<sub>max</sub> — <em>Chlorella vulgaris</em></td><td class="mono">0.035 (0.84 d⁻¹)</td><td>h⁻¹</td><td>Rango en columna (0.64–0.80 d⁻¹); Al Ketife et al. (2016)</td><td><span class="badge badge-bib">bibliográfico</span></td></tr>
-            <tr><td>σ<sub>T</sub> — <em>Chlorella vulgaris</em></td><td class="mono">3.3</td><td>°C</td><td>Pavlov et al. (2025), T<sub>opt</sub> = 26 °C, R² = 0.92</td><td><span class="badge badge-bib">bibliográfico</span></td></tr>
+            <tr><td>μ<sub>max</sub> — <em>Chlorella vulgaris</em></td><td class="mono">0.035 (0.84 d⁻¹)</td><td>h⁻¹</td><td>Valor del modelo. Referencia de crecimiento en columna: Al Ketife et al. (2016)</td><td><a class="badge badge-bib" href="#ref-mu-chlorella" aria-label="Referencia bibliográfica de la tasa máxima de crecimiento de Chlorella">bibliográfico ↗</a></td></tr>
+            <tr><td>σ<sub>T</sub> — <em>Chlorella vulgaris</em></td><td class="mono">3.3</td><td>°C</td><td>Pavlov et al. (2025), T<sub>opt</sub> = 26 °C, R² = 0.92</td><td><a class="badge badge-bib" href="#ref-temperatura-chlorella" aria-label="Referencia bibliográfica del ancho térmico de Chlorella">bibliográfico ↗</a></td></tr>
             <tr><td>σ<sub>T</sub> — <em>Arthrospira platensis</em></td><td class="mono">7.0</td><td>°C</td><td>Ancho térmico gaussiano inicial para modelamiento</td><td><span class="badge badge-sup">supuesto</span></td></tr>
             <tr><td>σ<sub>pH</sub> — tolerancia de pH</td><td class="mono">1.2 / 1.0</td><td>adim.</td><td>Ancho gaussiano (<em>Chlorella</em> / <em>Arthrospira</em>)</td><td><span class="badge badge-cal">calibrar</span></td></tr>
             <tr><td>K<sub>I</sub> — semisaturación lumínica</td><td class="mono">120 / 100</td><td>µmol/(m²·s)</td><td>Parámetro cinético base (<em>Chlorella</em> / <em>Arthrospira</em>)</td><td><span class="badge badge-cal">calibrar</span></td></tr>
             <tr><td>k<sub>d</sub> — pérdida de biomasa</td><td class="mono">0.001</td><td>h⁻¹</td><td>Supuesto conservador (literatura reporta hasta 0.0083 h⁻¹)</td><td><span class="badge badge-cal">calibrar</span></td></tr>
             <tr><td>K<sub>C</sub> — afinidad por carbono</td><td class="mono">0.20 / 1.00</td><td>mmol/L</td><td>Supuesto de modelamiento sobre C<sub>T</sub> (Chlorella / Arthrospira)</td><td><span class="badge badge-cal">calibrar</span></td></tr>
             <tr><td>μ<sub>max</sub> — <em>Arthrospira platensis</em></td><td class="mono">0.025 (0.60 d⁻¹)</td><td>h⁻¹</td><td>Valor conservador frente a García y Mejía (2021)</td><td><span class="badge badge-sup">supuesto</span></td></tr>
-            <tr><td>T<sub>opt</sub> / pH<sub>opt</sub> — <em>Arthrospira</em></td><td class="mono">30 °C / 9.5</td><td>°C / adim.</td><td>Sánchez Luna et al. (2007)</td><td><span class="badge badge-bib">bibliográfico</span></td></tr>
-            <tr><td>Fracción másica de carbono f<sub>C</sub></td><td class="mono">0.50</td><td>g C / g biomasa</td><td>Al Ketife et al. (2016); fórmula elemental espirulina ≈ 0.51</td><td><span class="badge badge-bib">bibliográfico</span></td></tr>
+            <tr><td>T<sub>opt</sub> / pH<sub>opt</sub> — <em>Arthrospira</em></td><td class="mono">30 °C / 9.5</td><td>°C / adim.</td><td>Modelo: 30 °C. Sánchez-Luna et al. (2007): 29 °C y pH 9.5</td><td><a class="badge badge-bib" href="#ref-optimo-arthrospira" aria-label="Referencia bibliográfica de la temperatura y pH óptimos de Arthrospira">bibliográfico ↗</a></td></tr>
+            <tr><td>Fracción másica de carbono f<sub>C</sub></td><td class="mono">0.50</td><td>g C / g biomasa</td><td>Al Ketife et al. (2016), sección 1.1</td><td><a class="badge badge-bib" href="#ref-fraccion-carbono" aria-label="Referencia bibliográfica de la fracción másica de carbono">bibliográfico ↗</a></td></tr>
             <tr><td>Carbono inicial C<sub>T0</sub></td><td class="mono">0.20 / 2.00</td><td>mmol/L</td><td>Escenario reducido (medio Zarrouk real usa 160–200 mmol/L)</td><td><span class="badge badge-sup">supuesto</span></td></tr>
             <tr><td>Correlación k<sub>L</sub>a(vvm)</td><td class="mono">120 · vvm<sup>0.82</sup></td><td>h⁻¹</td><td>Barrido parametrizado (requiere medición en columna real)</td><td><span class="badge badge-cal">calibrar</span></td></tr>
           </tbody>
@@ -446,10 +531,13 @@
     <div class="container">
       <div class="section-header">
         <div class="section-kicker">03 · Comparación controlada</div>
-        <h2 class="section-title">Bajo los parámetros asumidos, Arthrospira supera a Chlorella incluso con igual carbono inicial</h2>
+        <h2 class="section-title">Simulación actual y escenarios de referencia</h2>
         <p class="section-lead">
-          Contraste directo entre ambas especies en Juliaca (0.62 atm, 425 ppm), bajo escenario normalizado (mismo C<sub>T0</sub>) y a nivel del mar (1.00 atm), diferenciando el carbono tomado del inventario inicial del capturado desde el aire.
+          La primera fila usa los ajustes actuales del simulador. Las otras tres conservan sus condiciones de referencia y se recalculan con la duración que elijas.
         </p>
+        <div class="export-actions">
+          <button id="btn-excel-comparison" class="btn" type="button">Excel de la comparación</button>
+        </div>
       </div>
       <div class="table-wrap">
         <table>
@@ -475,10 +563,24 @@
     <div class="container">
       <div class="section-header">
         <div class="section-kicker">04 · Sensibilidad global de Sobol (SALib)</div>
-        <h2 class="section-title">Las variables fisiológicas (T y pH) dominan sobre la transferencia gas-líquido en el rango evaluado</h2>
+        <h2 class="section-title">Influencia de las variables operativas</h2>
+        <div class="analysis-actions">
+          <div class="export-actions">
+            <button id="btn-sobol-run" class="btn btn-primary" type="button">Analizar ajustes actuales</button>
+            <button id="btn-excel-sobol-simulation" class="btn" type="button">Descargar Excel de la simulación</button>
+            <button id="btn-excel-sobol" class="btn" type="button">Excel de Sobol</button>
+          </div>
+          <p id="sobol-inputs" class="control-hint"></p>
+          <p id="sobol-status" class="control-hint analysis-status" role="status"></p>
+        </div>
         <p class="section-lead">
-          Índices de primer orden (S<sub>1</sub>) y efecto total (S<sub>T</sub>) con intervalos de confianza del 95 %, calculados en Python (<code>SALib</code>, N = 256 muestras base) bajo presión de Juliaca (0.62 atm, 425 ppm).
+          Sobol varía temperatura, irradiancia, pH, k<sub>L</sub>a y aireación dentro de sus rangos. Usa 256 muestras base por especie y calcula intervalos del 95 %.
         </p>
+        <p id="sobol-scenario" class="analysis-scenario"></p>
+        <div class="export-actions">
+          <button id="btn-sobol-reference" class="btn" type="button" disabled>Ver referencia</button>
+          <button id="btn-sobol-latest" class="btn" type="button" disabled>Ver última corrida</button>
+        </div>
       </div>
       <div class="two-col">
         <div class="card">
@@ -490,7 +592,7 @@
           <div id="plot-sobol-arthrospira" class="plotly-box"></div>
         </div>
       </div>
-      <div class="note-box">
+      <div id="sobol-reference-note" class="note-box">
         <strong>Hallazgo sobre k<sub>L</sub>a y vvm:</strong> En el rango evaluado (18–72 h⁻¹ y 0.10–0.50 vvm), los índices de Sobol para k<sub>L</sub>a y vvm resultan cercanos a cero porque el pH y la temperatura (con σ<sub>T</sub> = 3.3 °C en <em>Chlorella</em> según Pavlov et al., 2025) inducen caídas exponenciales en la tasa de crecimiento, mientras que a concentraciones bajas de biomasa la transferencia supera ampliamente la demanda celular. Bajo biomasa alta (&gt; 1 g/L) o valores menores de k<sub>L</sub>a (2–5 h⁻¹), la transferencia vuelve a ser limitante.
       </div>
     </div>
@@ -501,10 +603,24 @@
     <div class="container">
       <div class="section-header">
         <div class="section-kicker">05 · Optimización evolutiva (Differential Evolution)</div>
-        <h2 class="section-title">Penalizar el consumo energético desplaza el óptimo hacia menor irradiancia con mejor eficiencia</h2>
+        <h2 class="section-title">Mejores condiciones de operación</h2>
+        <div class="analysis-actions">
+          <div class="export-actions">
+            <button id="btn-optimization-run" class="btn btn-primary" type="button">Analizar ajustes actuales</button>
+            <button id="btn-excel-optimization-simulation" class="btn" type="button">Descargar Excel de la simulación</button>
+            <button id="btn-excel-optimization" class="btn" type="button">Excel de optimización</button>
+          </div>
+          <p id="optimization-inputs" class="control-hint"></p>
+          <p id="optimization-status" class="control-hint analysis-status" role="status"></p>
+        </div>
         <p class="section-lead">
-          Resultados de <code>scipy.optimize.differential_evolution</code> en Juliaca (0.62 atm, 425 ppm) y superficies de respuesta 3D (T × pH) interactivas.
+          Evolución diferencial busca la mejor combinación de temperatura, irradiancia, pH y aireación. La tabla compara la máxima fijación de CO₂ equivalente con una alternativa que penaliza el consumo energético.
         </p>
+        <p id="optimization-scenario" class="analysis-scenario"></p>
+        <div class="export-actions">
+          <button id="btn-optimization-reference" class="btn" type="button" disabled>Ver referencia</button>
+          <button id="btn-optimization-latest" class="btn" type="button" disabled>Ver última corrida</button>
+        </div>
       </div>
 
       <div class="table-wrap" style="margin-bottom: 1.5rem;">
@@ -513,12 +629,13 @@
             <tr>
               <th>Especie</th>
               <th>Modo</th>
-              <th>T óptima</th>
+              <th>T óptima (°C)</th>
               <th>I óptima (µmol/(m²·s))</th>
               <th>pH óptimo</th>
               <th>vvm óptimo</th>
-              <th>CO<sub>2</sub> eq. biomasa</th>
-              <th>E<sub>s</sub></th>
+              <th>k<sub>L</sub>a óptimo (h⁻¹)</th>
+              <th>CO<sub>2</sub> eq. biomasa (g/L)</th>
+              <th>E<sub>s</sub> (kWh/g)</th>
             </tr>
           </thead>
           <tbody id="opt-tbody"></tbody>
@@ -527,13 +644,13 @@
 
       <div class="two-col">
         <div class="card">
-          <h3 class="card-title">Chlorella presenta un pico térmico estrecho alrededor de 26 °C</h3>
-          <p class="card-subtitle">Superficie 3D (T × pH) · Rotación interactiva · σ<sub>T</sub> = 3.3 °C</p>
+          <h3 class="card-title">Superficie de Chlorella</h3>
+          <p class="card-subtitle">T × pH con 180 µmol/m²·s y 0.35 vvm</p>
           <div id="plot-surface-chlorella" class="plotly-box-3d"></div>
         </div>
         <div class="card">
-          <h3 class="card-title">Arthrospira exhibe una meseta alcalina centrada en 30 °C y pH 9.5</h3>
-          <p class="card-subtitle">Superficie 3D (T × pH) · Rotación interactiva · σ<sub>T</sub> = 7.0 °C</p>
+          <h3 class="card-title">Superficie de Arthrospira</h3>
+          <p class="card-subtitle">T × pH con 180 µmol/m²·s y 0.35 vvm</p>
           <div id="plot-surface-arthrospira" class="plotly-box-3d"></div>
         </div>
       </div>
@@ -547,11 +664,14 @@
         <div class="section-kicker">06 · Verificación numérica (código a código)</div>
         <h2 class="section-title">Concordancia numérica entre JavaScript (RK4) y Python (SciPy BDF)</h2>
         <p class="section-lead">
-          Comparación punto a punto entre la trayectoria en Python (<code>solve_ivp</code>, método BDF) y la integración en navegador (RK4, dt&nbsp;=&nbsp;0.05&nbsp;h) bajo condiciones de Juliaca (0.62&nbsp;atm, 425&nbsp;ppm).
+          Comparación punto a punto de las trayectorias Python (SciPy BDF) y JavaScript (RK4) para casos fijos de referencia. La gráfica principal usa 5 días en Juliaca (0.62&nbsp;atm, 425&nbsp;ppm).
         </p>
         <p class="section-subnote">
           <strong>Nota metodológica:</strong> esta sección es una <em>verificación numérica</em> entre integradores; la validación experimental requiere calibrar frente a datos de laboratorio o literatura.
         </p>
+        <div class="export-actions">
+          <button id="btn-excel-verification" class="btn" type="button">Excel de verificación</button>
+        </div>
       </div>
 
       <div class="kpi-grid" style="margin-top:0; margin-bottom:1.25rem;">
@@ -583,7 +703,7 @@
       </div>
 
       <div class="table-wrap">
-        <table>
+        <table id="verification-cases">
           <thead>
             <tr>
               <th>Verificación multi-temperatura / presión</th>
@@ -591,20 +711,22 @@
               <th>pH</th>
               <th>Días</th>
               <th>Presión (atm)</th>
+              <th>CO<sub>2</sub> (ppm)</th>
               <th>Error rel. X<sub>f</sub> (%)</th>
               <th>Error rel. C<sub>Tf</sub> (%)</th>
             </tr>
           </thead>
           <tbody>
-            <tr><td><em>Chlorella vulgaris</em> (frío sub-óptimo)</td><td class="mono">22.0</td><td class="mono">7.50</td><td class="mono">5</td><td class="mono">0.62</td><td class="mono val-chl">0.00001 %</td><td class="mono val-chl">0.00000 %</td></tr>
-            <tr><td><em>Chlorella vulgaris</em> (óptimo, horizonte largo)</td><td class="mono">26.0</td><td class="mono">7.50</td><td class="mono">10</td><td class="mono">0.62</td><td class="mono val-chl">0.00001 %</td><td class="mono val-chl">0.00000 %</td></tr>
-            <tr><td><em>Chlorella vulgaris</em> (calor + pH bajo)</td><td class="mono">30.0</td><td class="mono">7.00</td><td class="mono">5</td><td class="mono">0.62</td><td class="mono val-chl">0.00000 %</td><td class="mono val-chl">0.00000 %</td></tr>
-            <tr><td><em>Arthrospira platensis</em> (frío sub-óptimo)</td><td class="mono">25.0</td><td class="mono">9.50</td><td class="mono">5</td><td class="mono">0.62</td><td class="mono val-art">0.00001 %</td><td class="mono val-art">0.00002 %</td></tr>
-            <tr><td><em>Arthrospira platensis</em> (óptimo, 15 días)</td><td class="mono">30.0</td><td class="mono">9.50</td><td class="mono">15</td><td class="mono">0.62</td><td class="mono val-art">0.00000 %</td><td class="mono val-art">0.00000 %</td></tr>
-            <tr><td><em>Arthrospira platensis</em> (calor + 1000 ppm)</td><td class="mono">34.0</td><td class="mono">9.00</td><td class="mono">5</td><td class="mono">1.00</td><td class="mono val-art">0.00005 %</td><td class="mono val-art">0.00000 %</td></tr>
+            <tr><td><em>Chlorella vulgaris</em> (frío subóptimo)</td><td class="mono">22.0</td><td class="mono">7.50</td><td class="mono">5</td><td class="mono">0.62</td><td class="mono">425</td><td class="mono val-chl">0.00001 %</td><td class="mono val-chl">0.00000 %</td></tr>
+            <tr><td><em>Chlorella vulgaris</em> (óptimo, horizonte largo)</td><td class="mono">26.0</td><td class="mono">7.50</td><td class="mono">10</td><td class="mono">0.62</td><td class="mono">425</td><td class="mono val-chl">0.00001 %</td><td class="mono val-chl">0.00000 %</td></tr>
+            <tr><td><em>Chlorella vulgaris</em> (calor y pH bajo)</td><td class="mono">30.0</td><td class="mono">7.00</td><td class="mono">5</td><td class="mono">0.62</td><td class="mono">425</td><td class="mono val-chl">0.00003 %</td><td class="mono val-chl">0.00000 %</td></tr>
+            <tr><td><em>Arthrospira platensis</em> (frío subóptimo)</td><td class="mono">25.0</td><td class="mono">9.50</td><td class="mono">5</td><td class="mono">0.62</td><td class="mono">425</td><td class="mono val-art">0.00001 %</td><td class="mono val-art">0.00002 %</td></tr>
+            <tr><td><em>Arthrospira platensis</em> (óptimo, 15 días)</td><td class="mono">30.0</td><td class="mono">9.50</td><td class="mono">15</td><td class="mono">0.62</td><td class="mono">425</td><td class="mono val-art">0.00000 %</td><td class="mono val-art">0.00000 %</td></tr>
+            <tr><td><em>Arthrospira platensis</em> (calor y 1000 ppm)</td><td class="mono">34.0</td><td class="mono">9.00</td><td class="mono">5</td><td class="mono">1.00</td><td class="mono">1000</td><td class="mono val-art">0.00006 %</td><td class="mono val-art">0.00001 %</td></tr>
           </tbody>
         </table>
       </div>
+      <p class="control-hint">Los seis casos usan 120 µmol/m²·s y 0.20 vvm. Los porcentajes se redondean a cinco decimales.</p>
       <div class="note-box">
         <strong>Nota de coherencia entre versiones:</strong> El motor científico en Python y la simulación interactiva web comparten exactamente los mismos parámetros unificados: <code>σ<sub>T</sub> = 3.3 °C</code> (<em>Chlorella</em>, Pavlov et al. 2025), <code>P = 0.62 atm</code> (estación SPJL Juliaca, 3&nbsp;826&nbsp;m&nbsp;s.&nbsp;n.&nbsp;m.), <code>CO₂ = 425 ppm</code> (NOAA 2025) y <code>d(ln H)/d(1/T) = 2300 K</code> (Burkholder et al., 2019). El historial de cambios y justificaciones se documenta en <a href="bitacora.html">Bitácora y Metodología</a>.
       </div>
@@ -631,12 +753,20 @@
         <div class="card">
           <h3 class="card-title">Referencias principales</h3>
           <ul class="refs-list">
-            <li>Al Ketife, A. M. D., Judd, S., &amp; Znad, H. (2016). A mathematical model for carbon fixation and nutrient removal by an algal photobioreactor. <em>Chemical Engineering Science</em>, 153, 354–362.</li>
-            <li>Burkholder, J. B., et al. (2019) / Sander, R. (NIST). Compilation of Henry's law constants for CO<sub>2</sub> in water.</li>
+            <li>
+              Al Ketife, A. M. D., Judd, S., &amp; Znad, H. (2016). <a href="https://doi.org/10.1016/j.ces.2016.07.042">A mathematical model for carbon fixation and nutrient removal by an algal photobioreactor</a>. <em>Chemical Engineering Science</em>, 153, 354–362.
+              <ul class="ref-parameters">
+                <li id="ref-mu-chlorella" tabindex="-1"><strong>μ<sub>max</sub> de Chlorella.</strong> El modelo web usa 0.84 d⁻¹. Como referencia, Al Ketife et al. usan 0.75 d⁻¹ en la ecuación 19 de su modelo Double Monod.</li>
+                <li id="ref-fraccion-carbono" tabindex="-1"><strong>Fracción másica de carbono.</strong> La sección 1.1 indica que el carbono representa aproximadamente el 50 % de la biomasa algal.</li>
+              </ul>
+            </li>
+            <li id="ref-henry" tabindex="-1"><strong>Constante de Henry del CO₂ en agua.</strong> Burkholder et al. (2019) y <a href="https://webbook.nist.gov/cgi/cbook.cgi?ID=C124389&amp;Mask=10#Solubility">compilación de Sander en el NIST Chemistry WebBook</a>. El simulador adopta 0.034 mol/(L·atm) y 2300 K para la dependencia térmica. La tabla del NIST presenta varias estimaciones y expresa la solubilidad en mol/(kg·bar).</li>
             <li>García, H. F. L., &amp; Mejía, N. L. (2021). Mathematical model of a bubble column for the increased growth of <em>Arthrospira platensis</em>. <em>Int. Journal of Technology</em>, 12(2), 232–242.</li>
-            <li>NOAA Global Monitoring Laboratory (2025). Globally averaged marine surface annual mean CO<sub>2</sub> (425.62 ± 0.05 ppm).</li>
-            <li>Pavlov, et al. (2025). Atmospheric CO<sub>2</sub> aeration in <em>Chlorella vulgaris</em> bubble columns (0.25–2.0 vvm, T<sub>opt</sub> = 26 °C, σ = 3.3 °C).</li>
-            <li>Sánchez Luna, L. D., et al. (2007). Fed-batch cultivation of <em>Arthrospira platensis</em> at pH 9.5 and 29 °C.</li>
+            <li id="ref-co2" tabindex="-1"><strong>CO₂ atmosférico.</strong> El <a href="https://gml.noaa.gov/aggi/aggi.html">informe anual de NOAA Global Monitoring Laboratory</a> da una media marina global de 425.62 ± 0.05 ppm en 2025. El escenario base usa 425 ppm.</li>
+            <li id="ref-presion" tabindex="-1"><strong>Presión de referencia en Juliaca.</strong> La <a href="https://www.nasa.gov/aeronautics/aeronautics-stem/bga/earth-atmosphere-model-metric/">ecuación de la troposfera de la atmósfera estándar</a> da aproximadamente 0.62 atm a 3 826 m. Es una estimación por altitud.</li>
+            <li id="ref-carbonato" tabindex="-1"><strong>Equilibrio del carbono inorgánico.</strong> Los pK<sub>a</sub> de 6.35 y 10.33 a 25 °C corresponden a las disociaciones CO₂* ⇌ H⁺ + HCO₃⁻ y HCO₃⁻ ⇌ H⁺ + CO₃²⁻. Véanse las ecuaciones de equilibrio en <a href="https://doi.org/10.1021/acssuschemeng.0c08561">Saline Water-Based Mineralization Pathway for Gigatonne-Scale CO₂ Management</a>.</li>
+            <li id="ref-temperatura-chlorella" tabindex="-1"><strong>Ancho térmico de Chlorella.</strong> Pavlov et al. (2025), <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC12729280/pdf/#page=12">sección 3.4, ajuste Monod–Gauss</a>. Reportan σ<sub>T</sub> = 3.3 °C, T<sub>opt</sub> = 26 °C y R² = 0.92.</li>
+            <li id="ref-optimo-arthrospira" tabindex="-1"><strong>Temperatura y pH de Arthrospira.</strong> El <a href="https://analyticalsciencejournals.onlinelibrary.wiley.com/doi/abs/10.1002/bit.21097">resumen de Sánchez-Luna et al. (2007)</a> reporta un óptimo de 29 °C y pH 9.5 en sus condiciones experimentales. El simulador usa 30 °C y pH 9.5.</li>
             <li>Herman, J., &amp; Usher, W. (2017). SALib: An open-source Python library for sensitivity analysis. <em>JOSS</em>, 2(9), 97.</li>
           </ul>
         </div>
@@ -653,11 +783,14 @@
   <!-- Datos de referencia generados desde Python + módulos JS -->
   <script src="data/python_reference.js"></script>
   <script src="js/ui-shell.js"></script>
-  <script src="js/model.js"></script>
+  <script src="js/model.js?v=2"></script>
   <script src="js/reactor-svg.js"></script>
+  <script src="js/reactor-3d.js"></script>
   <script src="js/microscope-svg.js"></script>
   <script src="js/equations.js"></script>
   <script src="js/charts.js"></script>
+  <script src="js/workbook.js"></script>
+  <script src="js/analysis.js"></script>
   <script src="js/hero-reactor.js"></script>
   <script src="js/app.js"></script>
 </body>

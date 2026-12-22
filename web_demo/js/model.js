@@ -1,7 +1,8 @@
 /**
  * Motor bio-computacional en JavaScript (implementación numérica equivalente del modelo en pbr_sim).
  * Resuelve las 3 EDOs acopladas (X, CT, Matm) mediante Runge-Kutta de 4.º orden (RK4)
- * para actualización interactiva en el navegador.
+ * para actualización interactiva en el navegador, con un paso implícito
+ * conservativo si la captación de carbono vuelve rígida la integración.
  */
 
 window.PBRModel = (() => {
@@ -138,7 +139,7 @@ window.PBRModel = (() => {
     const durationDays = opts.duration_days || 5.0;
     const durationH = durationDays * 24.0;
     const CT0 = opts.CT0_override != null ? opts.CT0_override : sp.CT0_default;
-    const X0 = sp.X0;
+    const X0 = opts.X0_override ?? sp.X0;
 
     // Precalculo de factores invariantes en el tiempo
     const fI = Math.max(I, 0) / (sp.K_I + Math.max(I, 0));
@@ -163,12 +164,33 @@ window.PBRModel = (() => {
       return { dX, dCT: rtr - rC, dMatm: rtr, mu, fC, rtr, rC };
     }
 
-    // RK4 con paso fijo dt = 0.05 h (2,400 pasos en 5 dias; < 0.5 ms en JS)
-    // Muestreamos cada 20 subpasos (1.0 h -> 121 puntos para coincidir con Python)
+    // Mantener la misma malla de salida, con subpasos que resuelvan la
+    // relajación del CO₂ disuelto aun a aireación alta y pH bajo.
     const sampleCount = 121;
-    const subStepsPerSample = 20;
-    const totalSubSteps = (sampleCount - 1) * subStepsPerSample;
-    const dt = durationH / totalSubSteps;
+    const sampleStep = durationH / (sampleCount - 1);
+    const maxStep = Math.min(0.05, 0.9 / (kLa * alpha0));
+    const subStepsPerSample = Math.ceil(sampleStep / maxStep);
+    const dt = sampleStep / subStepsPerSample;
+
+    function implicitCarbonStep(X, CT) {
+      // Con la tasa de crecimiento evaluada al final del paso, el balance
+      // de carbono es monótono en CT. El aporte gaseoso acota su raíz.
+      let low = 0;
+      let high = CT + dt * maxSupply;
+      for (let i = 0; i < 48 && high - low > 1e-14; i++) {
+        const ct = (low + high) / 2;
+        const { mu, rtr } = deriv(X, ct);
+        const biomassGain = X * Math.expm1((mu - sp.kd) * dt);
+        const residual = ct - CT + cStoich * Math.max(biomassGain, 0) - dt * rtr;
+        if (residual > 0) high = ct;
+        else low = ct;
+      }
+      const ct = (low + high) / 2;
+      const { mu } = deriv(X, ct);
+      const biomassGain = X * Math.expm1((mu - sp.kd) * dt);
+      const uptake = cStoich * Math.max(biomassGain, 0);
+      return { X: X + biomassGain, CT: ct, transfer: ct - CT + uptake, uptake };
+    }
 
     const t_days = new Array(sampleCount);
     const t_h = new Array(sampleCount);
@@ -185,9 +207,10 @@ window.PBRModel = (() => {
     let X = X0;
     let CT = CT0;
     let Matm = 0.0;
+    let accumulatedUptake = 0.0;
 
     for (let s = 0; s < sampleCount; s++) {
-      const curH = s * (durationH / (sampleCount - 1));
+      const curH = s * sampleStep;
       const dNow = deriv(X, CT);
       t_h[s] = curH;
       t_days[s] = curH / 24.0;
@@ -204,14 +227,34 @@ window.PBRModel = (() => {
       if (s === sampleCount - 1) break;
 
       for (let k = 0; k < subStepsPerSample; k++) {
+        const carbonSlope = cStoich * X * muBase * sp.K_C / ((sp.K_C + CT) ** 2);
+        if (dt * (kLa * alpha0 + carbonSlope) > 1.2) {
+          const step = implicitCarbonStep(X, CT);
+          X = step.X;
+          CT = step.CT;
+          Matm += step.transfer;
+          accumulatedUptake += step.uptake;
+          continue;
+        }
+
         const k1 = deriv(X, CT);
         const k2 = deriv(X + 0.5 * dt * k1.dX, CT + 0.5 * dt * k1.dCT);
         const k3 = deriv(X + 0.5 * dt * k2.dX, CT + 0.5 * dt * k2.dCT);
         const k4 = deriv(X + dt * k3.dX, CT + dt * k3.dCT);
 
-        X = Math.max(0, X + (dt / 6.0) * (k1.dX + 2 * k2.dX + 2 * k3.dX + k4.dX));
-        CT = Math.max(0, CT + (dt / 6.0) * (k1.dCT + 2 * k2.dCT + 2 * k3.dCT + k4.dCT));
-        Matm = Matm + (dt / 6.0) * (k1.dMatm + 2 * k2.dMatm + 2 * k3.dMatm + k4.dMatm);
+        const nextCT = CT + (dt / 6.0) * (k1.dCT + 2 * k2.dCT + 2 * k3.dCT + k4.dCT);
+        if (nextCT < 0) {
+          const step = implicitCarbonStep(X, CT);
+          X = step.X;
+          CT = step.CT;
+          Matm += step.transfer;
+          accumulatedUptake += step.uptake;
+          continue;
+        }
+        X += (dt / 6.0) * (k1.dX + 2 * k2.dX + 2 * k3.dX + k4.dX);
+        CT = nextCT;
+        Matm += (dt / 6.0) * (k1.dMatm + 2 * k2.dMatm + 2 * k3.dMatm + k4.dMatm);
+        accumulatedUptake += (dt / 6.0) * (k1.rC + 2 * k2.rC + 2 * k3.rC + k4.rC);
       }
     }
 
@@ -237,7 +280,7 @@ window.PBRModel = (() => {
 
     const energy = computeEnergy(vvm, I, pressureAtm, durationH);
     const specificEnergy = co2EqBiomassTotal_g > 1e-9 ? energy.totalKWh / co2EqBiomassTotal_g : Infinity;
-    const massBalanceErr = Math.abs((CTf - CT0) + deltaCBio - Matm_f);
+    const massBalanceErr = Math.abs((CTf - CT0) + accumulatedUptake - Matm_f);
     const ugCmS = superficialGasVelocityCmS(vvm);
 
     return {

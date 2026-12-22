@@ -23,7 +23,11 @@ from pbr_sim.reactor import evaluate_fast_metrics, simulate_reactor
 from pbr_sim.sensitivity import run_sobol_sensitivity
 
 
-def build_surface_grid(species, geometry, pressure_atm: float, co2_ppm: float) -> dict:
+def build_surface_grid(
+    species, geometry, pressure_atm: float, co2_ppm: float, *,
+    duration_days: float = 5.0, CT0_override: float | None = None,
+    irradiance_umol: float = 180.0, vvm: float = 0.35,
+) -> dict:
     T_vals = np.linspace(20.0, 35.0, 19)
     pH_vals = np.linspace(species.pH_bounds[0], species.pH_bounds[1], 19)
     Z = []
@@ -32,13 +36,14 @@ def build_surface_grid(species, geometry, pressure_atm: float, co2_ppm: float) -
         for T in T_vals:
             cond = OperatingConditions(
                 temperature_C=float(T),
-                irradiance_umol=180.0,
+                irradiance_umol=irradiance_umol,
                 pH=float(pH),
-                vvm=0.35,
+                vvm=vvm,
                 kLa_h=None,
                 co2_ppm=co2_ppm,
                 pressure_atm=pressure_atm,
-                duration_days=5.0,
+                duration_days=duration_days,
+                CT0_override=CT0_override,
             )
             co2_eq, _ = evaluate_fast_metrics(species, geometry, cond)
             row.append(round(co2_eq, 5))
