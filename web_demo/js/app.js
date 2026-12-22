@@ -318,10 +318,19 @@
     const errChl = maxRelErrPct(pyChl.X, jsChl.series.X);
     const errArt = maxRelErrPct(pyArt.X, jsArt.series.X);
 
+    function fmtSci(val) {
+      if (!Number.isFinite(val) || val === 0) return "0";
+      const exp = Math.floor(Math.log10(Math.abs(val)));
+      const mant = (val / Math.pow(10, exp)).toFixed(2);
+      const supMap = { "-": "⁻", "0": "⁰", "1": "¹", "2": "²", "3": "³", "4": "⁴", "5": "⁵", "6": "⁶", "7": "⁷", "8": "⁸", "9": "⁹" };
+      const expSup = String(exp).split("").map((ch) => supMap[ch] || ch).join("");
+      return `${mant} × 10${expSup}`;
+    }
+
     $("val-err-chl").textContent = `${errChl.toFixed(4)} %`;
     $("val-err-art").textContent = `${errArt.toFixed(4)} %`;
-    $("val-mb-chl").textContent = `${jsChl.summary.massBalanceErr.toExponential(2)} mol/L`;
-    $("val-mb-art").textContent = `${jsArt.summary.massBalanceErr.toExponential(2)} mol/L`;
+    $("val-mb-chl").innerHTML = `${fmtSci(jsChl.summary.massBalanceErr)} <small class="kpi-unit">mol/L</small>`;
+    $("val-mb-art").innerHTML = `${fmtSci(jsArt.summary.massBalanceErr)} <small class="kpi-unit">mol/L</small>`;
 
     window.PBRCharts.renderValidationChart(
       pyChl.t_days,
