@@ -247,6 +247,8 @@ window.PBRCharts = (() => {
       const st = ordered.map((r) => r.ST);
       const stErr = ordered.map((r) => r.ST_conf);
 
+      const hoverBg = isLight ? "#FFFFFF" : "#09181C";
+      const hoverText = isLight ? "#0F172A" : "#F1F5F9";
       const traces = [
         {
           type: "bar",
@@ -256,6 +258,7 @@ window.PBRCharts = (() => {
           x: s1,
           error_x: { type: "data", array: s1Err, color: cfg.errColor, thickness: 1.3 },
           marker: { color: cfg.s1Color },
+          hovertemplate: "<b>%{y}</b><br>S₁ = %{x:.3f} ± %{error_x.array:.3f}<extra></extra>",
         },
         {
           type: "bar",
@@ -265,6 +268,7 @@ window.PBRCharts = (() => {
           x: st,
           error_x: { type: "data", array: stErr, color: cfg.errColor, thickness: 1.3 },
           marker: { color: cfg.stColor, line: { color: cfg.s1Color, width: 1 } },
+          hovertemplate: "<b>%{y}</b><br>Sₜ = %{x:.3f} ± %{error_x.array:.3f}<extra></extra>",
         },
       ];
 
@@ -274,6 +278,12 @@ window.PBRCharts = (() => {
         paper_bgcolor: pal.paper,
         plot_bgcolor: pal.paper,
         font: { color: pal.text, family: "Inter, sans-serif", size: isCompact ? 11 : 12 },
+        hoverlabel: {
+          bgcolor: hoverBg,
+          bordercolor: cfg.s1Color,
+          font: { color: hoverText, family: "JetBrains Mono, monospace", size: 12 },
+          align: "left",
+        },
         margin: { l: isCompact ? 102 : 122, r: isCompact ? 12 : 20, t: isCompact ? 72 : 56, b: 48 },
         xaxis: {
           title: "Índice de Sobol",
