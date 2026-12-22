@@ -534,16 +534,42 @@
     bindEvents();
     recomputeAll();
 
+    let surfacesRendered = false;
+    let surfacesObserver = null;
+    const renderSurfacesOnce = () => {
+      if (surfacesRendered || !window.PBR_PYTHON_DATA) return;
+      surfacesRendered = true;
+      if (surfacesObserver) {
+        surfacesObserver.disconnect();
+        surfacesObserver = null;
+      }
+      window.PBRCharts.renderOptimizationSurfaces(window.PBR_PYTHON_DATA);
+    };
+
     if (window.PBR_PYTHON_DATA) {
       window.PBRCharts.renderSobolCharts(window.PBR_PYTHON_DATA);
-      window.PBRCharts.renderOptimizationSurfaces(window.PBR_PYTHON_DATA);
       populateOptimizationTable(window.PBR_PYTHON_DATA);
       runPythonVsJSValidation(window.PBR_PYTHON_DATA);
+
+      // Si el usuario entra directo a #optimizacion, renderizar 3D de inmediato; si no, diferir (mucho más rápido)
+      if (window.location.hash === "#optimizacion") {
+        renderSurfacesOnce();
+      } else if (typeof IntersectionObserver !== "undefined" && $("optimizacion")) {
+        surfacesObserver = new IntersectionObserver(
+          (entries) => {
+            if (entries.some((e) => e.isIntersecting)) renderSurfacesOnce();
+          },
+          { rootMargin: "350px 0px" }
+        );
+        surfacesObserver.observe($("optimizacion"));
+      } else {
+        setTimeout(renderSurfacesOnce, 250);
+      }
     }
 
-    // Realinear al ancla solicitada después de renderizar KaTeX, uPlot y Plotly
+    // Realinear al ancla solicitada inmediatamente tras renderizar lo visible
     if (window.PBRShell && window.location.hash) {
-      requestAnimationFrame(() => window.PBRShell.alignToCurrentHash());
+      window.PBRShell.alignToCurrentHash();
     }
 
     if (appRafId !== null) cancelAnimationFrame(appRafId);
