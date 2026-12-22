@@ -87,7 +87,17 @@ window.PBRCharts = (() => {
           label: "Días",
           labelSize: 16,
           size: 28,
-          values: (_u, vals) => vals.map((v) => v.toFixed(1)),
+          splits: (_u, _axisIdx, min, max) => {
+            const span = max - min;
+            const step = span <= 7 ? 1 : span <= 15 ? 2 : span <= 35 ? 5 : 10;
+            const out = [];
+            for (let v = Math.ceil(min / step) * step; v <= max + 1e-9; v += step) {
+              out.push(Math.round(v * 100) / 100);
+            }
+            if (out[out.length - 1] < Math.floor(max)) out.push(Math.round(max));
+            return out;
+          },
+          values: (_u, vals) => vals.map((v) => String(Math.round(v))),
         },
         {
           stroke: pal.muted,
@@ -96,8 +106,11 @@ window.PBRCharts = (() => {
           label: yLabel,
           labelSize: 16,
           size: 56,
-          values: (_u, vals) =>
-            vals.map((v) => (Math.abs(v) < 0.01 && v !== 0 ? v.toExponential(1) : v.toFixed(2))),
+          values: (_u, vals) => {
+            if (yLabel === "h⁻¹") return vals.map((v) => v.toFixed(3));
+            if (yLabel === "g/L") return vals.map((v) => v.toFixed(2));
+            return vals.map((v) => (Math.abs(v) < 1 ? v.toFixed(2) : v.toFixed(1)));
+          },
         },
       ],
       series: [{ label: "Días" }, ...seriesDefs],
@@ -115,12 +128,12 @@ window.PBRCharts = (() => {
     if (tBio) {
       if (xfA > xfC * 1.02) {
         const pct = Math.round(((xfA - xfC) / Math.max(xfC, 1e-9)) * 100);
-        tBio.textContent = `Arthrospira alcanza ${xfA.toFixed(2)} g/L (+${pct} % vs. Chlorella)`;
+        tBio.textContent = `Art: ${xfA.toFixed(2)} g/L (+${pct} % vs. Chl)`;
       } else if (xfC > xfA * 1.02) {
         const pct = Math.round(((xfC - xfA) / Math.max(xfA, 1e-9)) * 100);
-        tBio.textContent = `Chlorella alcanza ${xfC.toFixed(2)} g/L (+${pct} % vs. Arthrospira)`;
+        tBio.textContent = `Chl: ${xfC.toFixed(2)} g/L (+${pct} % vs. Art)`;
       } else {
-        tBio.textContent = `Ambas especies alcanzan ~${xfC.toFixed(2)} g/L al día 5`;
+        tBio.textContent = `Biomasa similar (~${xfC.toFixed(2)} g/L)`;
       }
     }
 
@@ -128,21 +141,21 @@ window.PBRCharts = (() => {
     const ctAf = simArt.series.CT_mmol[simArt.series.CT_mmol.length - 1];
     const tCt = document.getElementById("title-chart-ct");
     if (tCt) {
-      tCt.textContent = `Cᵀ cierra en ${ctCf.toFixed(2)} (Chl) y ${ctAf.toFixed(2)} mmol/L (Art)`;
+      tCt.textContent = `Cₜ final: ${ctCf.toFixed(2)} (Chl) · ${ctAf.toFixed(2)} (Art)`;
     }
 
     const mCf = simChl.series.Matm_mmol[simChl.series.Matm_mmol.length - 1];
     const mAf = simArt.series.Matm_mmol[simArt.series.Matm_mmol.length - 1];
     const tMatm = document.getElementById("title-chart-matm");
     if (tMatm) {
-      tMatm.textContent = `CO₂ transferido: ${mCf.toFixed(1)} (Chl) vs. ${mAf.toFixed(1)} mmol/L (Art)`;
+      tMatm.textContent = `CO₂ transf.: ${mCf.toFixed(1)} (Chl) · ${mAf.toFixed(1)} (Art)`;
     }
 
     const muC0 = simChl.series.mu[0];
     const muA0 = simArt.series.mu[0];
     const tMu = document.getElementById("title-chart-mu");
     if (tMu) {
-      tMu.textContent = `Tasa inicial μ: ${muC0.toFixed(4)} (Chl) y ${muA0.toFixed(4)} h⁻¹ (Art)`;
+      tMu.textContent = `μ inicial: ${muC0.toFixed(4)} (Chl) · ${muA0.toFixed(4)} h⁻¹`;
     }
   }
 
@@ -153,30 +166,15 @@ window.PBRCharts = (() => {
 
     updateInsightTitles(simChl, simArt);
 
+    // Paleta fija y coherente por especie en las 4 gráficas
     const dualSeries = (labelPrefix) => [
       { label: `${labelPrefix} Chlorella`, stroke: pal.chl, width: 2.2 },
       { label: `${labelPrefix} Arthrospira`, stroke: pal.art, width: 2.2, dash: [6, 4] },
     ];
 
     buildUPlot("chart-biomass", "g/L", dualSeries("X"), [t, simChl.series.X, simArt.series.X]);
-    buildUPlot(
-      "chart-ct",
-      "mmol/L",
-      [
-        { label: "CT Chlorella", stroke: pal.carbon, width: 2.2 },
-        { label: "CT Arthrospira", stroke: pal.art, width: 2.0, dash: [6, 4] },
-      ],
-      [t, simChl.series.CT_mmol, simArt.series.CT_mmol]
-    );
-    buildUPlot(
-      "chart-matm",
-      "mmol/L",
-      [
-        { label: "Matm Chlorella", stroke: pal.atm, width: 2.2 },
-        { label: "Matm Arthrospira", stroke: pal.art, width: 2.0, dash: [6, 4] },
-      ],
-      [t, simChl.series.Matm_mmol, simArt.series.Matm_mmol]
-    );
+    buildUPlot("chart-ct", "mmol/L", dualSeries("Cₜ"), [t, simChl.series.CT_mmol, simArt.series.CT_mmol]);
+    buildUPlot("chart-matm", "mmol/L", dualSeries("Mₐₜₘ"), [t, simChl.series.Matm_mmol, simArt.series.Matm_mmol]);
     buildUPlot("chart-mu", "h⁻¹", dualSeries("μ"), [t, simChl.series.mu, simArt.series.mu]);
   }
 

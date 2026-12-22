@@ -240,9 +240,9 @@ window.PBRReactorSVG = (() => {
     );
     const outLabel = el("text", {
       x: colX + colW / 2 + 8,
-      y: colTop - 11,
-      fill: "#CFE2E6",
-      "font-size": "9",
+      y: colTop - 10,
+      fill: "#E8F1F2",
+      "font-size": "10.5",
       "font-weight": "600",
       "font-family": "JetBrains Mono, monospace",
     });
@@ -294,8 +294,9 @@ window.PBRReactorSVG = (() => {
       const hTxt = el("text", {
         x: dimX + 7,
         y: colTop + colH / 2 + 3,
-        fill: "#A6C1C6",
-        "font-size": "9",
+        fill: "#E8F1F2",
+        "font-size": "10.5",
+        "font-weight": "600",
         "font-family": "JetBrains Mono, monospace",
       });
       hTxt.textContent = "1.00 m";
@@ -303,10 +304,11 @@ window.PBRReactorSVG = (() => {
 
       const dTxt = el("text", {
         x: colX + colW / 2,
-        y: colTop + colH + 42,
+        y: colTop + colH + 45,
         "text-anchor": "middle",
-        fill: "#B6CDD2",
-        "font-size": "8.5",
+        fill: "#CFE2E6",
+        "font-size": "10",
+        "font-weight": "500",
         "font-family": "JetBrains Mono, monospace",
       });
       dTxt.textContent = "Útil: 6.283 L (80 %)";

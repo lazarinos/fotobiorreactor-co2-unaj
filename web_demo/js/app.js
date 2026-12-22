@@ -128,10 +128,14 @@
     const ugCmS = superficialGasVelocityCmS(state.vvm);
 
     $("time-readout").textContent = `Día ${curDay.toFixed(2)} / ${state.durationDays.toFixed(2)}`;
-    $("telem-x").textContent = `${curX.toFixed(3)} g/L`;
-    $("telem-ct").textContent = `${curCT.toFixed(3)} mmol/L`;
-    $("telem-mu").textContent = `${curMu.toFixed(4)} h⁻¹`;
-    $("telem-ug").textContent = `${ugCmS.toFixed(2)} cm/s`;
+    if ($("telem-caption")) {
+      const spShort = state.activeSpecies === "chlorella" ? "Chlorella" : "Arthrospira";
+      $("telem-caption").textContent = `Estado actual · ${spShort} (t = ${curDay.toFixed(1)} d)`;
+    }
+    $("telem-x").innerHTML = `${curX.toFixed(3)} <small class="telem-unit">g/L</small>`;
+    $("telem-ct").innerHTML = `${curCT.toFixed(3)} <small class="telem-unit">mmol/L</small>`;
+    $("telem-mu").innerHTML = `${curMu.toFixed(4)} <small class="telem-unit">h⁻¹</small>`;
+    $("telem-ug").innerHTML = `${ugCmS.toFixed(2)} <small class="telem-unit">cm/s</small>`;
 
     if (mainReactor) {
       mainReactor.update({

@@ -118,11 +118,12 @@
       </div>
 
       <div class="sim-layout">
-        <!-- Panel izquierdo: sliders + entrada numérica directa -->
+        <!-- Panel izquierdo: sliders agrupados + entrada numérica alineada -->
         <aside class="card controls-panel" aria-label="Controles del fotobiorreactor">
+          <div class="control-section-label">Cultivo</div>
           <div class="control-group">
             <div class="control-head">
-              <label for="num-days">Duración del cultivo</label>
+              <label for="num-days">Duración</label>
               <span class="control-num-wrap">
                 <input id="num-days" class="control-num" type="number" min="1" max="60" step="1" value="5" aria-label="Duración en días" />
                 <span class="control-unit">días</span>
@@ -132,7 +133,7 @@
           </div>
           <div class="control-group">
             <div class="control-head">
-              <label for="num-t">Temperatura (T)</label>
+              <label for="num-t">Temperatura</label>
               <span class="control-num-wrap">
                 <input id="num-t" class="control-num" type="number" min="15" max="42" step="0.5" value="26.0" aria-label="Temperatura en grados Celsius" />
                 <span class="control-unit">°C</span>
@@ -145,13 +146,14 @@
               <label for="num-ph">pH del medio</label>
               <span class="control-num-wrap">
                 <input id="num-ph" class="control-num" type="number" min="5.5" max="11.0" step="0.05" value="7.50" aria-label="pH del medio" />
+                <span class="control-unit">adim.</span>
               </span>
             </div>
             <input id="slider-ph" type="range" min="6.5" max="8.5" step="0.05" value="7.5" />
           </div>
           <div class="control-group">
             <div class="control-head">
-              <label for="num-i">Irradiancia (I)</label>
+              <label for="num-i">Irradiancia</label>
               <span class="control-num-wrap">
                 <input id="num-i" class="control-num" type="number" min="10" max="600" step="5" value="120" aria-label="Irradiancia en micromoles por metro cuadrado y segundo" />
                 <span class="control-unit">µmol/(m²·s)</span>
@@ -159,9 +161,10 @@
             </div>
             <input id="slider-i" type="range" min="50" max="250" step="5" value="120" />
           </div>
+          <div class="control-section-label">Transferencia gas-líquido</div>
           <div class="control-group">
             <div class="control-head">
-              <label for="num-vvm">Aireación (vvm)</label>
+              <label for="num-vvm">Aireación</label>
               <span class="control-num-wrap">
                 <input id="num-vvm" class="control-num" type="number" min="0.05" max="3.00" step="0.05" value="0.20" aria-label="Aireación en vvm" />
                 <span class="control-unit">vvm</span>
@@ -172,7 +175,7 @@
           </div>
           <div class="control-group">
             <div class="control-head">
-              <label for="num-kla">Transferencia (k<sub>L</sub>a)</label>
+              <label for="num-kla">Coef. k<sub>L</sub>a</label>
               <span class="control-num-wrap">
                 <input id="num-kla" class="control-num" type="number" min="0.5" max="120" step="0.5" value="32.1" disabled aria-label="Coeficiente kLa" />
                 <span class="control-unit">h⁻¹</span>
@@ -185,9 +188,10 @@
             </div>
             <span class="control-hint">k<sub>L</sub>a = 120 · vvm<sup>0.82</sup> (h⁻¹)</span>
           </div>
+          <div class="control-section-label">Entorno y carbono</div>
           <div class="control-group">
             <div class="control-head">
-              <label for="num-co2">CO<sub>2</sub> en gas de entrada</label>
+              <label for="num-co2">CO<sub>2</sub> entrada</label>
               <span class="control-num-wrap">
                 <input id="num-co2" class="control-num" type="number" min="200" max="50000" step="25" value="425" aria-label="CO2 en ppm" />
                 <span class="control-unit">ppm</span>
@@ -197,18 +201,18 @@
           </div>
           <div class="control-group">
             <div class="control-head">
-              <label for="num-patm">Presión atmosférica</label>
+              <label for="num-patm">Presión atm.</label>
               <span class="control-num-wrap">
                 <input id="num-patm" class="control-num" type="number" min="0.50" max="1.20" step="0.01" value="0.62" aria-label="Presión atmosférica en atmósferas" />
                 <span class="control-unit">atm</span>
               </span>
             </div>
             <input id="slider-patm" type="range" min="0.55" max="1.05" step="0.01" value="0.62" />
-            <span class="control-hint">Juliaca (3 826 m) ≈ 0.62 atm</span>
+            <span class="control-hint">Juliaca (3&nbsp;826&nbsp;m) ≈ 0.62 atm</span>
           </div>
           <div class="control-group">
             <div class="control-head">
-              <label for="num-ct0">Carbono inicial (C<sub>T0</sub>)</label>
+              <label for="num-ct0">C<sub>T0</sub> inicial</label>
               <span class="control-num-wrap">
                 <input id="num-ct0" class="control-num" type="number" min="0.05" max="200" step="0.10" value="0.20" aria-label="Carbono inicial en mmol por litro" />
                 <span class="control-unit">mmol/L</span>
@@ -225,11 +229,12 @@
             <p class="card-subtitle">0.10 m × 1.00 m · 80 % volumen útil</p>
           </div>
           <div id="reactor-main-stage" class="reactor-svg-wrap"></div>
+          <div id="telem-caption" class="telem-caption">Estado actual · Chlorella (t = 0.0 d)</div>
           <div class="reactor-telemetry">
-            <div class="telem-box"><span>Biomasa X(t)</span><strong id="telem-x">0.100 g/L</strong></div>
-            <div class="telem-box"><span>Carbono C<sub>T</sub>(t)</span><strong id="telem-ct">0.200 mmol/L</strong></div>
-            <div class="telem-box"><span>Crecimiento μ</span><strong id="telem-mu">0.0000 h⁻¹</strong></div>
-            <div class="telem-box"><span>Vel. gas U<sub>g</sub></span><strong id="telem-ug">0.27 cm/s</strong></div>
+            <div class="telem-box"><span>Biomasa X(t)</span><strong id="telem-x">0.100 <small class="telem-unit">g/L</small></strong></div>
+            <div class="telem-box"><span>Carbono C<sub>T</sub>(t)</span><strong id="telem-ct">0.200 <small class="telem-unit">mmol/L</small></strong></div>
+            <div class="telem-box"><span>Crecimiento μ</span><strong id="telem-mu">0.0000 <small class="telem-unit">h⁻¹</small></strong></div>
+            <div class="telem-box"><span>Vel. gas U<sub>g</sub></span><strong id="telem-ug">0.27 <small class="telem-unit">cm/s</small></strong></div>
           </div>
         </div>
 
