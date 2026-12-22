@@ -268,20 +268,28 @@ window.PBRCharts = (() => {
         },
       ];
 
+      const isCompact = window.innerWidth < 520;
       const layout = {
         barmode: "group",
         paper_bgcolor: pal.paper,
         plot_bgcolor: pal.paper,
-        font: { color: pal.text, family: "Inter, sans-serif", size: 12 },
-        margin: { l: 122, r: 20, t: 36, b: 48 },
+        font: { color: pal.text, family: "Inter, sans-serif", size: isCompact ? 11 : 12 },
+        margin: { l: isCompact ? 102 : 122, r: isCompact ? 12 : 20, t: isCompact ? 72 : 56, b: 48 },
         xaxis: {
           title: "Índice de Sobol",
           gridcolor: pal.grid,
           zerolinecolor: pal.grid,
           range: [0, 1.05],
         },
-        yaxis: { gridcolor: pal.grid },
-        legend: { orientation: "h", x: 0, y: 1.15 },
+        yaxis: { gridcolor: pal.grid, automargin: true },
+        legend: {
+          orientation: "h",
+          x: 0,
+          y: 1.05,
+          xanchor: "left",
+          yanchor: "bottom",
+          bgcolor: "rgba(0,0,0,0)",
+        },
       };
 
       Plotly.react(cfg.elId, traces, layout, { responsive: true, displayModeBar: false });
@@ -378,14 +386,22 @@ window.PBRCharts = (() => {
       },
     ];
 
+    const isCompactVal = window.innerWidth < 520;
     const layout = {
       paper_bgcolor: pal.paper,
       plot_bgcolor: pal.paper,
-      font: { color: pal.text, family: "Inter, sans-serif", size: 12 },
-      margin: { l: 55, r: 20, t: 48, b: 48 },
+      font: { color: pal.text, family: "Inter, sans-serif", size: isCompactVal ? 11 : 12 },
+      margin: { l: isCompactVal ? 48 : 55, r: isCompactVal ? 12 : 20, t: isCompactVal ? 76 : 58, b: 48 },
       xaxis: { title: "Tiempo (días)", gridcolor: pal.grid },
       yaxis: { title: "Biomasa X (g/L)", gridcolor: pal.grid },
-      legend: { orientation: "h", x: 0, y: 1.18 },
+      legend: {
+        orientation: "h",
+        x: 0,
+        y: 1.05,
+        xanchor: "left",
+        yanchor: "bottom",
+        bgcolor: "rgba(0,0,0,0)",
+      },
     };
 
     Plotly.react("plot-validation", traces, layout, { responsive: true, displayModeBar: false });

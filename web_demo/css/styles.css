@@ -4,6 +4,7 @@
    ========================================================================== */
 
 :root {
+  color-scheme: dark;
   --bg: #0B1F24;
   --bg-elevated: #0E272D;
   --surface: #12313A;
@@ -33,6 +34,7 @@
 }
 
 [data-theme="light"] {
+  color-scheme: light;
   --bg: #FAFBFA;
   --bg-elevated: #F1F5F6;
   --surface: #FFFFFF;
@@ -139,10 +141,15 @@ strong.mono,
 }
 
 /* Scrollbar discreta y consistente con el tema */
+a, button, input, select, textarea, label, .btn, .filter-pill, .hero-pill {
+  touch-action: manipulation;
+}
+
 .eq-formula,
 .table-wrap,
 .nav-links {
   scrollbar-width: thin;
+  -webkit-overflow-scrolling: touch;
   scrollbar-color: var(--border-strong) transparent;
 }
 .eq-formula::-webkit-scrollbar,
@@ -1986,7 +1993,7 @@ tr:last-child td {
 }
 
 footer {
-  padding: 2rem 0 3rem;
+  padding: 2rem env(safe-area-inset-right) calc(2.75rem + env(safe-area-inset-bottom)) env(safe-area-inset-left);
   color: var(--text-muted);
   font-size: 0.82rem;
   text-align: center;
@@ -2040,7 +2047,7 @@ footer {
   }
   .topbar-inner {
     min-height: 56px;
-    padding: 0 1rem;
+    padding: 0 max(1rem, env(safe-area-inset-right)) 0 max(1rem, env(safe-area-inset-left));
   }
   .brand {
     font-size: 0.84rem;
@@ -2064,7 +2071,7 @@ footer {
     flex-direction: column;
     align-items: stretch;
     gap: 0.25rem;
-    padding: 0.85rem 1rem 1.2rem;
+    padding: 0.85rem max(1rem, env(safe-area-inset-right)) calc(1.2rem + env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
     max-height: calc(100svh - 56px);
     overflow-y: auto;
     overflow-x: hidden;
