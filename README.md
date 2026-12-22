@@ -29,15 +29,29 @@ fotobiorreactor-co2-unaj/
 ## Uso rápido (Windows)
 
 ```powershell
-# 1. Ejecutar pruebas de verificacion fisica y balance de masa
+# 1. Crear entorno e instalar dependencias (solo la primera vez)
+python -m venv .venv
+.\.venv\Scripts\pip install -r requirements.txt
+.\.venv\Scripts\pip install -e .[dev]
+
+# 2. Ejecutar pruebas de verificacion fisica y balance de masa
 .\.venv\Scripts\pytest -v
 
-# 2. Correr simulaciones, Sobol, optimizacion y generar tablas + graficos
+# 3. Correr simulaciones, Sobol, optimizacion y generar tablas + graficos
 .\.venv\Scripts\python scripts\run_all.py
 
-# 3. Abrir el dashboard interactivo para la sustentacion
+# 4. Abrir el dashboard interactivo para la sustentacion
 .\.venv\Scripts\streamlit run app\dashboard.py
 ```
+
+## Despliegue gratuito en la web (Streamlit Community Cloud)
+
+El repositorio incluye `.python-version` (`3.11`), `.streamlit/config.toml` y `requirements.txt` con `-e .` para despliegue directo:
+
+1. Sube tus cambios a GitHub (`main`).
+2. Entra a [share.streamlit.io](https://share.streamlit.io) e inicia sesión con GitHub.
+3. Crea una nueva app seleccionando el repositorio `lazarinos/fotobiorreactor-co2-unaj`, rama `main` y archivo principal `app/dashboard.py`.
+4. Pulsa **Deploy**. El dashboard expondrá el simulador interactivo cacheado junto con las pestañas precalculadas de **Escenarios**, **Sensibilidad Sobol**, **Optimización (DE)** y **Descargas**.
 
 ## Colaboración, multi-agente y flujo hacia `main`
 
