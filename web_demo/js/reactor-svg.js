@@ -92,49 +92,50 @@ window.PBRReactorSVG = (() => {
     const lightHeads = [];
 
     const ledBar = el("rect", {
-      x: compact ? 22 : 12,
+      x: compact ? 24 : 12,
       y: liqTop + 12,
-      width: compact ? 5 : 7,
+      width: compact ? 6 : 7,
       height: liqH - 28,
       rx: 3,
-      fill: "#F2B134",
-      opacity: compact ? "0.45" : "0.75",
+      fill: "#F7C86A",
+      opacity: compact ? "0.78" : "0.85",
+      style: "filter: drop-shadow(0 0 6px rgba(247, 200, 106, 0.55));",
     });
     lightGroup.appendChild(ledBar);
 
-    if (!compact) {
-      for (const ry of rayYPositions) {
-        const line = el("line", {
-          x1: 24,
-          y1: ry,
-          x2: colX - 10,
-          y2: ry,
-          stroke: "#F2B134",
-          "stroke-width": "1.6",
-          "stroke-dasharray": "4 3",
-          opacity: "0.7",
-        });
-        const head = el("polygon", {
-          points: `${colX - 10},${ry - 3.5} ${colX - 4},${ry} ${colX - 10},${ry + 3.5}`,
-          fill: "#F2B134",
-          opacity: "0.8",
-        });
-        lightGroup.appendChild(line);
-        lightGroup.appendChild(head);
-        lightLines.push(line);
-        lightHeads.push(head);
-      }
-      const lightLbl = el("text", {
-        x: 15,
-        y: liqTop - 4,
-        fill: "#F2B134",
-        "font-size": "9",
-        "font-weight": "600",
-        "font-family": "JetBrains Mono, monospace",
+    const arrowX1 = compact ? 34 : 24;
+    for (const ry of rayYPositions) {
+      const line = el("line", {
+        x1: arrowX1,
+        y1: ry,
+        x2: colX - 10,
+        y2: ry,
+        stroke: "#F7C86A",
+        "stroke-width": compact ? "1.3" : "1.6",
+        "stroke-dasharray": "4 3",
+        opacity: compact ? "0.65" : "0.75",
       });
-      lightLbl.textContent = "I";
-      lightGroup.appendChild(lightLbl);
+      const head = el("polygon", {
+        points: `${colX - 10},${ry - 3.5} ${colX - 4},${ry} ${colX - 10},${ry + 3.5}`,
+        fill: "#F7C86A",
+        opacity: compact ? "0.78" : "0.85",
+      });
+      lightGroup.appendChild(line);
+      lightGroup.appendChild(head);
+      lightLines.push(line);
+      lightHeads.push(head);
     }
+    const lightLbl = el("text", {
+      x: compact ? 27 : 15,
+      y: liqTop - 5,
+      "text-anchor": "middle",
+      fill: "#F7C86A",
+      "font-size": "9.5",
+      "font-weight": "600",
+      "font-family": "JetBrains Mono, monospace",
+    });
+    lightLbl.textContent = "PAR";
+    lightGroup.appendChild(lightLbl);
     svg.appendChild(lightGroup);
 
     // Cilindro exterior (headspace + soporte)
@@ -220,14 +221,42 @@ window.PBRReactorSVG = (() => {
       );
     }
 
+    // Salida de gas (O2) en la parte superior
+    svg.appendChild(
+      el("line", {
+        x1: colX + colW / 2,
+        y1: colTop,
+        x2: colX + colW / 2,
+        y2: colTop - 13,
+        stroke: "#CFE2E6",
+        "stroke-width": "1.8",
+      })
+    );
+    svg.appendChild(
+      el("polygon", {
+        points: `${colX + colW / 2 - 3.5},${colTop - 12} ${colX + colW / 2},${colTop - 18} ${colX + colW / 2 + 3.5},${colTop - 12}`,
+        fill: "#CFE2E6",
+      })
+    );
+    const outLabel = el("text", {
+      x: colX + colW / 2 + 8,
+      y: colTop - 11,
+      fill: "#CFE2E6",
+      "font-size": "9",
+      "font-weight": "600",
+      "font-family": "JetBrains Mono, monospace",
+    });
+    outLabel.textContent = compact ? "Salida O₂" : "O₂ ↑ · D=0.10 m";
+    svg.appendChild(outLabel);
+
     // Tubo de entrada de gas inferior
     svg.appendChild(
       el("line", {
         x1: colX + colW / 2,
         y1: colTop + colH,
         x2: colX + colW / 2,
-        y2: colTop + colH + 18,
-        stroke: "#A6C1C6",
+        y2: colTop + colH + 17,
+        stroke: "#CFE2E6",
         "stroke-width": "2.4",
       })
     );
@@ -235,8 +264,9 @@ window.PBRReactorSVG = (() => {
       x: colX + colW / 2,
       y: colTop + colH + 31,
       "text-anchor": "middle",
-      fill: "#A6C1C6",
-      "font-size": "9",
+      fill: "#E8F1F2",
+      "font-size": "10.5",
+      "font-weight": "600",
       "font-family": "JetBrains Mono, monospace",
     });
     gasLabel.textContent = "Aire + CO₂";
@@ -273,13 +303,13 @@ window.PBRReactorSVG = (() => {
 
       const dTxt = el("text", {
         x: colX + colW / 2,
-        y: colTop - 8,
+        y: colTop + colH + 42,
         "text-anchor": "middle",
-        fill: "#A6C1C6",
-        "font-size": "9",
+        fill: "#B6CDD2",
+        "font-size": "8.5",
         "font-family": "JetBrains Mono, monospace",
       });
-      dTxt.textContent = "D = 0.10 m (6.283 L)";
+      dTxt.textContent = "Útil: 6.283 L (80 %)";
       svg.appendChild(dTxt);
     }
 

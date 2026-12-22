@@ -233,7 +233,7 @@
       const root = document.documentElement;
       const next = root.getAttribute("data-theme") === "light" ? "dark" : "light";
       root.setAttribute("data-theme", next);
-      $("btn-theme").textContent = next === "light" ? "Tema oscuro" : "Tema claro";
+      $("btn-theme").textContent = next === "light" ? "☾" : "☀";
       renderComparison();
     });
 
