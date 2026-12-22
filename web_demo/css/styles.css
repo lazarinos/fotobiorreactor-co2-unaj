@@ -279,7 +279,7 @@ a, button, input, select, textarea, label, .btn, .filter-pill, .hero-pill {
   flex-shrink: 0;
 }
 
-.nav-toggle {
+.topbar .nav-toggle {
   display: none;
   position: relative;
   width: 38px;
@@ -1024,7 +1024,7 @@ h1.section-title {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  padding: 2.5rem 0 4.25rem;
+  padding: 1.75rem 0 3.75rem;
   border-bottom: 1px solid rgba(148, 163, 184, 0.14);
   background:
     radial-gradient(ellipse 58% 62% at 78% 48%, rgba(16, 185, 129, 0.15), transparent 64%),
@@ -2058,7 +2058,7 @@ footer {
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  .nav-toggle {
+  .topbar .nav-toggle {
     display: inline-flex;
   }
   .nav-links {
