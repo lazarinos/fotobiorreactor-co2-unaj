@@ -1,0 +1,384 @@
+/**
+ * Módulo de visualización científica (SoC):
+ * - uPlot para las 4 curvas sincronizadas en tiempo real (X, CT, Matm, μ) con cursor común.
+ * - Plotly.js para barras de sensibilidad de Sobol (S1/ST) y superficies 3D (T × pH).
+ */
+
+window.PBRCharts = (() => {
+  const uplotInstances = {};
+  let syncGroup = null;
+  let activeTimeIdx = 0;
+
+  function themePalette() {
+    const isLight = document.documentElement.getAttribute("data-theme") === "light";
+    return {
+      text: isLight ? "#10262B" : "#E8F1F2",
+      muted: isLight ? "#3F5D64" : "#A6C1C6",
+      grid: isLight ? "rgba(16, 38, 43, 0.12)" : "rgba(166, 193, 198, 0.14)",
+      paper: "rgba(0,0,0,0)",
+      chl: isLight ? "#3F6C12" : "#8BC34A",
+      art: isLight ? "#0E7490" : "#26A6C9",
+      carbon: isLight ? "#855200" : "#F2B134",
+      atm: isLight ? "#B83A14" : "#FF7A52",
+    };
+  }
+
+  function makeCursorLinePlugin() {
+    return {
+      hooks: {
+        draw: [
+          (u) => {
+            const xVal = u.data[0][activeTimeIdx];
+            if (xVal == null) return;
+            const cx = u.valToPos(xVal, "x", true);
+            const { top, height } = u.bbox;
+            const ctx = u.ctx;
+            ctx.save();
+            ctx.strokeStyle = "#FFB4A2";
+            ctx.lineWidth = 1.5;
+            ctx.setLineDash([4, 3]);
+            ctx.beginPath();
+            ctx.moveTo(cx, top);
+            ctx.lineTo(cx, top + height);
+            ctx.stroke();
+            ctx.restore();
+          },
+        ],
+      },
+    };
+  }
+
+  function buildUPlot(containerId, yLabel, seriesDefs, data) {
+    const container = document.getElementById(containerId);
+    if (!container || typeof uPlot === "undefined") return null;
+    if (uplotInstances[containerId]) {
+      try {
+        uplotInstances[containerId].destroy();
+      } catch (_err) {
+        // Ignorar errores de instancias previas
+      }
+    }
+    container.innerHTML = "";
+    const pal = themePalette();
+    const width = Math.max(180, container.clientWidth || 300);
+
+    if (!syncGroup && uPlot.sync) {
+      syncGroup = uPlot.sync("pbr-sim-sync");
+    }
+
+    const opts = {
+      width,
+      height: 195,
+      padding: [10, 12, 0, 0],
+      plugins: [makeCursorLinePlugin()],
+      cursor: {
+        sync: syncGroup ? { key: syncGroup.key } : undefined,
+        drag: { x: false, y: false },
+      },
+      legend: { show: false },
+      scales: {
+        x: { time: false },
+      },
+      axes: [
+        {
+          stroke: pal.muted,
+          grid: { stroke: pal.grid, width: 1 },
+          ticks: { stroke: pal.grid },
+          label: "Días",
+          labelSize: 16,
+          size: 28,
+          values: (_u, vals) => vals.map((v) => v.toFixed(1)),
+        },
+        {
+          stroke: pal.muted,
+          grid: { stroke: pal.grid, width: 1 },
+          ticks: { stroke: pal.grid },
+          label: yLabel,
+          labelSize: 16,
+          size: 56,
+          values: (_u, vals) =>
+            vals.map((v) => (Math.abs(v) < 0.01 && v !== 0 ? v.toExponential(1) : v.toFixed(2))),
+        },
+      ],
+      series: [{ label: "Días" }, ...seriesDefs],
+    };
+
+    const inst = new uPlot(opts, data, container);
+    uplotInstances[containerId] = inst;
+    return inst;
+  }
+
+  function updateInsightTitles(simChl, simArt) {
+    const xfC = simChl.summary.Xf;
+    const xfA = simArt.summary.Xf;
+    const tBio = document.getElementById("title-chart-biomass");
+    if (tBio) {
+      if (xfA > xfC * 1.02) {
+        const pct = Math.round(((xfA - xfC) / Math.max(xfC, 1e-9)) * 100);
+        tBio.textContent = `Arthrospira alcanza ${xfA.toFixed(2)} g/L (+${pct} % vs. Chlorella)`;
+      } else if (xfC > xfA * 1.02) {
+        const pct = Math.round(((xfC - xfA) / Math.max(xfA, 1e-9)) * 100);
+        tBio.textContent = `Chlorella alcanza ${xfC.toFixed(2)} g/L (+${pct} % vs. Arthrospira)`;
+      } else {
+        tBio.textContent = `Ambas especies alcanzan ~${xfC.toFixed(2)} g/L al día 5`;
+      }
+    }
+
+    const ctCf = simChl.series.CT_mmol[simChl.series.CT_mmol.length - 1];
+    const ctAf = simArt.series.CT_mmol[simArt.series.CT_mmol.length - 1];
+    const tCt = document.getElementById("title-chart-ct");
+    if (tCt) {
+      tCt.textContent = `Cᵀ cierra en ${ctCf.toFixed(2)} (Chl) y ${ctAf.toFixed(2)} mmol/L (Art)`;
+    }
+
+    const mCf = simChl.series.Matm_mmol[simChl.series.Matm_mmol.length - 1];
+    const mAf = simArt.series.Matm_mmol[simArt.series.Matm_mmol.length - 1];
+    const tMatm = document.getElementById("title-chart-matm");
+    if (tMatm) {
+      tMatm.textContent = `CO₂ transferido: ${mCf.toFixed(1)} (Chl) vs. ${mAf.toFixed(1)} mmol/L (Art)`;
+    }
+
+    const muC0 = simChl.series.mu[0];
+    const muA0 = simArt.series.mu[0];
+    const tMu = document.getElementById("title-chart-mu");
+    if (tMu) {
+      tMu.textContent = `Tasa inicial μ: ${muC0.toFixed(4)} (Chl) y ${muA0.toFixed(4)} h⁻¹ (Art)`;
+    }
+  }
+
+  function renderRealtimeCurves(simChl, simArt, timeIdx) {
+    activeTimeIdx = timeIdx;
+    const pal = themePalette();
+    const t = simChl.series.t_days;
+
+    updateInsightTitles(simChl, simArt);
+
+    const dualSeries = (labelPrefix) => [
+      { label: `${labelPrefix} Chlorella`, stroke: pal.chl, width: 2.2 },
+      { label: `${labelPrefix} Arthrospira`, stroke: pal.art, width: 2.2, dash: [6, 4] },
+    ];
+
+    buildUPlot("chart-biomass", "g/L", dualSeries("X"), [t, simChl.series.X, simArt.series.X]);
+    buildUPlot(
+      "chart-ct",
+      "mmol/L",
+      [
+        { label: "CT Chlorella", stroke: pal.carbon, width: 2.2 },
+        { label: "CT Arthrospira", stroke: pal.art, width: 2.0, dash: [6, 4] },
+      ],
+      [t, simChl.series.CT_mmol, simArt.series.CT_mmol]
+    );
+    buildUPlot(
+      "chart-matm",
+      "mmol/L",
+      [
+        { label: "Matm Chlorella", stroke: pal.atm, width: 2.2 },
+        { label: "Matm Arthrospira", stroke: pal.art, width: 2.0, dash: [6, 4] },
+      ],
+      [t, simChl.series.Matm_mmol, simArt.series.Matm_mmol]
+    );
+    buildUPlot("chart-mu", "h⁻¹", dualSeries("μ"), [t, simChl.series.mu, simArt.series.mu]);
+  }
+
+  function resizeCharts() {
+    for (const [containerId, inst] of Object.entries(uplotInstances)) {
+      const container = document.getElementById(containerId);
+      if (container && inst && inst.setSize) {
+        const width = Math.max(180, container.clientWidth || 300);
+        inst.setSize({ width, height: 195 });
+      }
+    }
+  }
+
+  function updateCursorIndex(timeIdx) {
+    activeTimeIdx = timeIdx;
+    for (const inst of Object.values(uplotInstances)) {
+      if (inst && inst.redraw) inst.redraw(false);
+    }
+  }
+
+  function renderSobolCharts(pyData) {
+    if (typeof Plotly === "undefined" || !pyData) return;
+    const pal = themePalette();
+
+    const configs = [
+      {
+        elId: "plot-sobol-chlorella",
+        rows: pyData.sobol.chlorella,
+        color: pal.chl,
+        species: "Chlorella vulgaris",
+      },
+      {
+        elId: "plot-sobol-arthrospira",
+        rows: pyData.sobol.arthrospira,
+        color: pal.art,
+        species: "Arthrospira platensis",
+      },
+    ];
+
+    for (const cfg of configs) {
+      const top = cfg.rows[0];
+      const topPct = Math.round(top.ST * 100);
+      const titleMsg = `${top.variable} explica el ${topPct} % de la variación en ${cfg.species}`;
+      const titleNode = document.getElementById(`${cfg.elId}-title`);
+      if (titleNode) titleNode.textContent = titleMsg;
+
+      const vars = cfg.rows.map((r) => r.variable).reverse();
+      const s1 = cfg.rows.map((r) => r.S1).reverse();
+      const s1Err = cfg.rows.map((r) => r.S1_conf).reverse();
+      const st = cfg.rows.map((r) => r.ST).reverse();
+      const stErr = cfg.rows.map((r) => r.ST_conf).reverse();
+
+      const traces = [
+        {
+          type: "bar",
+          orientation: "h",
+          name: "S₁ (Primer orden)",
+          y: vars,
+          x: s1,
+          error_x: { type: "data", array: s1Err, color: pal.muted, thickness: 1.2 },
+          marker: { color: cfg.color, opacity: 0.9 },
+        },
+        {
+          type: "bar",
+          orientation: "h",
+          name: "Sₜ (Efecto total)",
+          y: vars,
+          x: st,
+          error_x: { type: "data", array: stErr, color: pal.muted, thickness: 1.2 },
+          marker: { color: pal.carbon, opacity: 0.9 },
+        },
+      ];
+
+      const layout = {
+        barmode: "group",
+        paper_bgcolor: pal.paper,
+        plot_bgcolor: pal.paper,
+        font: { color: pal.text, family: "Inter, sans-serif", size: 12 },
+        margin: { l: 112, r: 20, t: 36, b: 48 },
+        xaxis: {
+          title: "Índice de Sobol",
+          gridcolor: pal.grid,
+          zerolinecolor: pal.grid,
+          range: [0, 1.05],
+        },
+        yaxis: { gridcolor: pal.grid },
+        legend: { orientation: "h", x: 0, y: 1.15 },
+      };
+
+      Plotly.newPlot(cfg.elId, traces, layout, { responsive: true, displayModeBar: false });
+    }
+  }
+
+  function renderOptimizationSurfaces(pyData) {
+    if (typeof Plotly === "undefined" || !pyData) return;
+    const pal = themePalette();
+
+    const specs = [
+      {
+        elId: "plot-surface-chlorella",
+        surf: pyData.surfaces.chlorella,
+        colorscale: [
+          [0, "#0B1F24"],
+          [0.5, "#3E6B28"],
+          [1, "#8BC34A"],
+        ],
+      },
+      {
+        elId: "plot-surface-arthrospira",
+        surf: pyData.surfaces.arthrospira,
+        colorscale: [
+          [0, "#0B1F24"],
+          [0.5, "#176C87"],
+          [1, "#26A6C9"],
+        ],
+      },
+    ];
+
+    for (const s of specs) {
+      const trace = {
+        type: "surface",
+        x: s.surf.T,
+        y: s.surf.pH,
+        z: s.surf.Z,
+        colorscale: s.colorscale,
+        colorbar: {
+          title: { text: "CO₂ (g/L)", font: { color: pal.text, size: 11 } },
+          tickfont: { color: pal.muted, size: 10 },
+        },
+      };
+
+      const layout = {
+        paper_bgcolor: pal.paper,
+        plot_bgcolor: pal.paper,
+        font: { color: pal.text, family: "Inter, sans-serif", size: 11 },
+        margin: { l: 0, r: 0, t: 10, b: 0 },
+        scene: {
+          xaxis: { title: "T (°C)", gridcolor: pal.grid, backgroundcolor: pal.paper },
+          yaxis: { title: "pH", gridcolor: pal.grid, backgroundcolor: pal.paper },
+          zaxis: { title: "CO₂ eq. (g/L)", gridcolor: pal.grid, backgroundcolor: pal.paper },
+          camera: { eye: { x: 1.55, y: 1.45, z: 1.05 } },
+        },
+      };
+
+      Plotly.newPlot(s.elId, [trace], layout, { responsive: true, displayModeBar: false });
+    }
+  }
+
+  function renderValidationChart(tDays, pyXChl, jsXChl, pyXArt, jsXArt) {
+    if (typeof Plotly === "undefined") return;
+    const pal = themePalette();
+
+    const traces = [
+      {
+        x: tDays,
+        y: pyXChl,
+        mode: "lines",
+        name: "Chlorella — SciPy BDF",
+        line: { color: pal.chl, width: 2.6 },
+      },
+      {
+        x: tDays.filter((_, i) => i % 6 === 0),
+        y: jsXChl.filter((_, i) => i % 6 === 0),
+        mode: "markers",
+        name: "Chlorella — JS RK4",
+        marker: { color: pal.chl, size: 7, symbol: "circle-open", line: { width: 1.8 } },
+      },
+      {
+        x: tDays,
+        y: pyXArt,
+        mode: "lines",
+        name: "Arthrospira — SciPy BDF",
+        line: { color: pal.art, width: 2.6, dash: "dot" },
+      },
+      {
+        x: tDays.filter((_, i) => i % 6 === 0),
+        y: jsXArt.filter((_, i) => i % 6 === 0),
+        mode: "markers",
+        name: "Arthrospira — JS RK4",
+        marker: { color: pal.art, size: 7, symbol: "diamond-open", line: { width: 1.8 } },
+      },
+    ];
+
+    const layout = {
+      paper_bgcolor: pal.paper,
+      plot_bgcolor: pal.paper,
+      font: { color: pal.text, family: "Inter, sans-serif", size: 12 },
+      margin: { l: 55, r: 20, t: 48, b: 48 },
+      xaxis: { title: "Tiempo (días)", gridcolor: pal.grid },
+      yaxis: { title: "Biomasa X (g/L)", gridcolor: pal.grid },
+      legend: { orientation: "h", x: 0, y: 1.18 },
+    };
+
+    Plotly.newPlot("plot-validation", traces, layout, { responsive: true, displayModeBar: false });
+  }
+
+  return {
+    renderRealtimeCurves,
+    resizeCharts,
+    updateCursorIndex,
+    renderSobolCharts,
+    renderOptimizationSurfaces,
+    renderValidationChart,
+  };
+})();
