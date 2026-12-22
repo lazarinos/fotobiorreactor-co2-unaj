@@ -5,7 +5,7 @@
     "geometric_volume_L": 7.854,
     "working_volume_L": 6.2832
   },
-  "max_mass_balance_error_mol_L": 1.0408340855860843e-17,
+  "max_mass_balance_error_mol_L": 2.0816681711721685e-17,
   "figures": [
     "fig1_dinamica_comparativa.png",
     "fig2_sensibilidad_sobol.png",

@@ -82,9 +82,9 @@ def plot_comparative_dynamics(
     c_jul = results["juliaca_064atm_chlorella"].timeseries
     a_jul = results["juliaca_064atm_arthrospira"].timeseries
     ax.plot(c_base["time_days"], c_base["co2_eq_biomass_g_L"], color=COLORS["chlorella"], lw=2.2, label="Chlorella (1.00 atm)")
-    ax.plot(c_jul["time_days"], c_jul["co2_eq_biomass_g_L"], color=COLORS["chlorella"], lw=1.8, ls="--", label="Chlorella (Juliaca 0.64 atm)")
+    ax.plot(c_jul["time_days"], c_jul["co2_eq_biomass_g_L"], color=COLORS["chlorella"], lw=1.8, ls="--", label="Chlorella (Juliaca 0.62 atm)")
     ax.plot(a_base["time_days"], a_base["co2_eq_biomass_g_L"], color=COLORS["arthrospira"], lw=2.2, label="Arthrospira (1.00 atm)")
-    ax.plot(a_jul["time_days"], a_jul["co2_eq_biomass_g_L"], color=COLORS["arthrospira"], lw=1.8, ls="--", label="Arthrospira (Juliaca 0.64 atm)")
+    ax.plot(a_jul["time_days"], a_jul["co2_eq_biomass_g_L"], color=COLORS["arthrospira"], lw=1.8, ls="--", label="Arthrospira (Juliaca 0.62 atm)")
     ax.set_title("D) Fijacion equivalente de CO2: Nivel del mar vs. Juliaca")
     ax.set_xlabel("Tiempo (dias)")
     ax.set_ylabel("CO2 equivalente en biomasa (g/L)")

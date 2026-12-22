@@ -27,7 +27,7 @@ def run_comparative_scenarios(
     Escenarios:
     1. Base adaptado (1.00 atm, CT0 especifico de cada medio)
     2. Normalizado (1.00 atm, mismo inventario inicial CT0 para ambas especies)
-    3. Altitud Juliaca (0.64 atm, CT0 adaptado)
+    3. Altitud Juliaca (0.62 atm, CT0 adaptado)
     """
     geom = geometry or get_default_geometry()
     chlorella = get_chlorella_params()
@@ -50,8 +50,8 @@ def run_comparative_scenarios(
             PRESSURE_SEA_LEVEL_ATM,
             normalized_CT0_mol_L,
         ),
-        ("juliaca_064atm_chlorella", "Juliaca (0.64 atm, adaptado)", chlorella, PRESSURE_JULIACA_ATM, None),
-        ("juliaca_064atm_arthrospira", "Juliaca (0.64 atm, adaptado)", arthrospira, PRESSURE_JULIACA_ATM, None),
+        ("juliaca_064atm_chlorella", "Juliaca (0.62 atm, adaptado)", chlorella, PRESSURE_JULIACA_ATM, None),
+        ("juliaca_064atm_arthrospira", "Juliaca (0.62 atm, adaptado)", arthrospira, PRESSURE_JULIACA_ATM, None),
     ]
 
     results: dict[str, SimulationResult] = {}
